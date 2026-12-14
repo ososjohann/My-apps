@@ -14,8 +14,15 @@ and a gear in the corner.
 - **15 themes in a shuffled cycle.** Each day shows the next theme. After all 15, they're
   reshuffled; the theme that ended a round never opens the next one, so you never get the
   same theme two days running. The theme only moves on when you save a themed entry.
-- **Several prompts per theme** (7–8 each, in `prompts.js`), not repeated until all of a theme's
-  prompts have been used.
+- **8–10 prompts per theme** (138 in `prompts.js`), not repeated until all of a theme's
+  prompts have been used. Each theme mixes **specific** prompts (a concrete hook: a moment,
+  a sense, an object) and **broad** ones (open reflection), at least 4 of each; every prompt
+  is labelled `// S` or `// B` in `prompts.js`, and a test checks the balance.
+- **Once-only prompts**: prompts whose answer rarely changes ("Who saw something in you…")
+  are wrapped in `once(...)`. After you answer one, it rests for a year.
+- **Prompt notes**: two checkboxes at the foot of each slip, **Good prompt** and
+  **Don't show again** (retires it). Both sync between phones. Settings → Prompts lists them;
+  retired prompts can be brought back. The text export ends with both lists.
 - **Write about anything instead**: a free write; tonight's theme waits for next time.
 - **Date rule**: before 5am counts as the previous day (like the mood app).
 - **Look back**: a gratitude jar ("draw one" random past entry) and browse by theme.

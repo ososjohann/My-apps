@@ -75,6 +75,18 @@
     background-image:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(239,180,108,.22) 29px 30px);
     background-attachment:local}
 
+  /* prompt notes: two hand-drawn checkboxes at the foot of the slip */
+  .marks{display:flex;gap:22px;flex-wrap:wrap;margin-top:18px;padding-top:12px;border-top:2px dashed rgba(108,86,69,.8)}
+  .check{display:flex;align-items:center;gap:8px;font-size:15px;color:var(--muted);padding:4px 0}
+  .check svg{width:19px;height:19px;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .check.on{color:var(--accent-text)}
+  .note-row{display:flex;justify-content:space-between;gap:14px;align-items:baseline;padding:14px 0;border-bottom:2px dashed var(--stitch)}
+  .note-row:last-child{border-bottom:0}
+  .note-row .link{white-space:nowrap;flex:none}
+  .note-row .txt{font-family:var(--serif);font-size:17px;line-height:1.45}
+  .note-row .th{display:block;font-family:var(--sans);font-size:13px;color:var(--muted);margin-bottom:3px}
+  .rows .ct{float:right;color:var(--muted)}
+
   /* the gift-tag button */
   .tag-wrap{display:flex;justify-content:center;margin-top:30px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
   .tag{position:relative;display:inline-flex;align-items:center;padding:15px 30px 15px 46px;min-width:220px;justify-content:center;
@@ -152,6 +164,7 @@
           <div class="theme" id="theme"></div>
           <p class="prompt" id="prompt"></p>
           <textarea id="text" aria-label="Your entry"></textarea>
+          <div class="marks" id="marks"></div>
         </div>
       </div>
       <div class="tag-wrap"><button class="tag" id="btn-save">Put it in the jar</button></div>
@@ -222,12 +235,24 @@
     <div id="theme-list"></div>
   </section>
 
+  <!-- ================= PROMPT NOTES ================= -->
+  <section id="view-notes" hidden>
+    <div class="top"><button class="link quiet" data-go="settings">Back</button></div>
+    <h1 id="notes-title"></h1>
+    <div id="notes-list"></div>
+  </section>
+
   <!-- ================= SETTINGS ================= -->
   <section id="view-settings" hidden>
     <div class="top"><button class="link quiet" data-go="tonight">Back to tonight</button></div>
     <h1>Settings</h1>
     <h2>Sync</h2>
     <div id="sync"></div>
+    <h2>Prompts</h2>
+    <div class="rows">
+      <button id="btn-good">Good prompts<span class="ct" id="ct-good"></span></button>
+      <button id="btn-retired">Retired prompts<span class="ct" id="ct-retired"></span></button>
+    </div>
     <h2>Export</h2>
     <div class="rows">
       <button id="btn-export-md">Export as text</button>
@@ -347,7 +372,7 @@
   let view = 'tonight', openTheme = null;
   function show(v){
     view = v;
-    for (const name of ['tonight','look','theme','settings']) $('view-'+name).hidden = name !== v;
+    for (const name of ['tonight','look','theme','notes','settings']) $('view-'+name).hidden = name !== v;
     refresh();
     window.scrollTo(0,0);
   }
@@ -356,7 +381,22 @@
     if (view === 'tonight') renderTonight();
     else if (view === 'look') renderLook();
     else if (view === 'theme') renderTheme();
+    else if (view === 'notes') renderNotes();
     else renderSettings();
+  }
+
+  // ---------- prompt notes: "Good prompt" / "Don't show again" ----------
+  function checkSvg(on){
+    const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox','0 0 20 20'); s.setAttribute('aria-hidden','true');
+    s.innerHTML = '<path d="M3.5 4.2c4.4-.5 8.8-.6 13.1-.2.4 4 .5 8 .1 12-4.3.5-8.7.5-13 .2-.4-4-.5-8 0-12z"/>' + (on ? '<path d="M6 10.4l2.8 3L15 6"/>' : '');
+    return s;
+  }
+  function markBoxes(themeId, idx, onChange){
+    const cur = GJ.getMark(state, themeId, idx);
+    const box = (v, label) => h('button',{class:'check' + (cur === v ? ' on' : ''), role:'checkbox', 'aria-checked': String(cur === v), onclick:() => {
+      GJ.setMark(state, themeId, idx, cur === v ? null : v); persist(); onChange();
+    }}, checkSvg(cur === v), label);
+    return [box('good','Good prompt'), box('retired','Don’t show again')];
   }
 
   // ---------- tonight ----------
@@ -387,10 +427,16 @@
       $('prompt').textContent = 'Anything you’re grateful for tonight.';
       $('btn-free').textContent = 'Back to tonight’s prompt';
     } else {
+      // A prompt you retired earlier that is still on screen (you didn't write that night): swap it.
+      if (cur.mark === 'retired' && !$('text').value.trim() && !renderTonight.keep && GJ.availablePrompts(state, cur.theme).length){
+        GJ.anotherPrompt(state, THEMES); persist(); return renderTonight();
+      }
       $('theme').replaceChildren(icon(cur.theme.id), cur.theme.name);
       $('prompt').textContent = cur.prompt;
       $('btn-free').textContent = 'Write about anything instead';
     }
+    $('marks').hidden = freeWrite;
+    if (!freeWrite) $('marks').replaceChildren(...markBoxes(cur.theme.id, cur.promptIdx, () => { renderTonight.keep = true; renderTonight(); renderTonight.keep = false; }));
     autoGrow();
   }
 
@@ -414,6 +460,11 @@
     const inner = h('div',{class:'slip'},
       h('div',{class:'meta'}, h('span',{class:'theme'}, iconFor(e.themeId), themeName(e.themeId)), h('span',{class:'when'}, shortDate(e.date))),
       e.prompt ? h('p',{class:'q'}, e.prompt) : null, ta);
+    if (e.themeId !== GJ.FREE && e.promptIdx != null){
+      const marks = h('div',{class:'marks'});
+      const draw = () => marks.replaceChildren(...markBoxes(e.themeId, e.promptIdx, draw));
+      draw(); inner.append(marks);
+    }
     tear(inner, seedOf(e.id));
     let armed = false;
     const del = h('button',{class:'link danger', onclick:() => {
@@ -557,9 +608,25 @@
     return new Date(t).toLocaleDateString();
   }
 
+  let notesKind = 'good';
+  $('btn-good').addEventListener('click', () => { notesKind = 'good'; show('notes'); });
+  $('btn-retired').addEventListener('click', () => { notesKind = 'retired'; show('notes'); });
+  function renderNotes(){
+    const list = GJ.markedPrompts(state, THEMES).filter(m => m.v === notesKind);
+    $('notes-title').textContent = notesKind === 'good' ? 'Good prompts' : 'Retired prompts';
+    $('notes-list').replaceChildren(...(list.length ? list.map(m => h('div',{class:'note-row'},
+      h('p',{class:'txt'}, h('span',{class:'th'}, m.theme), m.text),
+      h('button',{class:'link quiet', onclick:() => { GJ.setMark(state, m.themeId, m.idx, null); persist(); renderNotes(); }},
+        notesKind === 'good' ? 'Unmark' : 'Bring back')))
+      : [h('p',{class:'empty'}, 'None yet.')]));
+  }
+
   let syncUi = 'main'; // 'main' | 'join' | 'code'
   let offArmed = false;
   function renderSettings(){
+    const marks = GJ.markedPrompts(state, THEMES);
+    $('ct-good').textContent = marks.filter(m => m.v === 'good').length || '';
+    $('ct-retired').textContent = marks.filter(m => m.v === 'retired').length || '';
     const box = $('sync');
     if (!syncCfg){
       if (syncUi === 'join'){

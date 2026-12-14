@@ -1,6 +1,6 @@
 // Service worker: offline-first cache for the Gratitude Journal.
 // Bump CACHE whenever the app files change so phones pick up the new version.
-const CACHE = 'gratitude-v3';
+const CACHE = 'gratitude-v4';
 const ASSETS = [
   './',
   './index.html',
