@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Gratitude">
+<meta name="theme-color" content="#1c1410">
+<title>Gratitude</title>
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="icon-192.png">
+<style>
+  :root{
+    --bg:#1c1410; --bg2:#231913;
+    --card:#2b2019; --card2:#35281f; --line:#47362a;
+    --text:#f6eadb; --soft:#e3d2bf; --muted:#b39a82; --faint:#80695a;
+    --amber:#f2b56b; --amber2:#e39550; --rose:#e2876c; --sage:#a9ba8f;
+    --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
+    --sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+    --r:20px;
+  }
+  *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+  html{background:var(--bg)}
+  body{
+    min-height:100dvh;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;
+    background:
+      radial-gradient(120% 60% at 50% -8%, rgba(242,181,107,.20), rgba(242,181,107,0) 60%),
+      radial-gradient(90% 50% at 100% 100%, rgba(226,135,108,.08), rgba(226,135,108,0) 60%),
+      var(--bg);
+    background-attachment:fixed;
+  }
+  main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 110px)}
+  section[hidden]{display:none}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+  button:disabled{opacity:.45;cursor:default}
+
+  /* ---------- type ---------- */
+  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+  h1.title{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.2;margin:4px 0 6px}
+  h2{font-family:var(--serif);font-weight:500;font-size:21px;margin:30px 0 12px}
+  .muted{color:var(--muted)} .small{font-size:14px}
+  p.lead{color:var(--soft);line-height:1.55}
+
+  /* ---------- tonight ---------- */
+  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(242,181,107,.12);border:1px solid rgba(242,181,107,.28);color:var(--amber);font-size:14px;margin:18px 0 14px}
+  .chip .of{color:var(--muted)}
+  .prompt{font-family:var(--serif);font-size:27px;line-height:1.32;font-weight:500;color:var(--text);margin-bottom:20px;text-wrap:pretty;transition:opacity .25s}
+  .prompt.fade{opacity:0}
+  textarea{
+    width:100%;min-height:170px;resize:none;display:block;
+    font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--text);
+    background:linear-gradient(180deg,var(--card),var(--bg2));
+    border:1px solid var(--line);border-radius:var(--r);padding:18px 18px;outline:none;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 10px 30px rgba(0,0,0,.25);
+  }
+  textarea:focus{border-color:rgba(242,181,107,.55)}
+  textarea::placeholder{color:var(--faint);font-style:italic}
+  .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
+  .ghost{padding:10px 14px;border-radius:999px;border:1px solid var(--line);color:var(--soft);font-size:15px;background:rgba(43,32,25,.6)}
+  .ghost.on{border-color:var(--amber);color:var(--amber);background:rgba(242,181,107,.1)}
+  .primary{
+    display:block;width:100%;margin-top:18px;padding:16px;border-radius:16px;
+    background:linear-gradient(180deg,var(--amber),var(--amber2));color:#2a1a0e;font-weight:650;font-size:17px;
+    box-shadow:0 8px 24px rgba(227,149,80,.28);
+  }
+  .primary:active{transform:translateY(1px)}
+  .danger{color:var(--rose)}
+  .done{text-align:center;padding-top:20px}
+  .done h1.title{margin-top:10px}
+  .candle{width:84px;height:120px;margin:0 auto;display:block}
+  .flame{transform-origin:50% 100%;animation:flicker 3.2s ease-in-out infinite}
+  .glow{animation:glow 3.2s ease-in-out infinite}
+  @keyframes flicker{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(.96,1.04) rotate(-1.5deg)}60%{transform:scale(1.03,.97) rotate(1deg)}}
+  @keyframes glow{0%,100%{opacity:.55}50%{opacity:.8}}
+  @media (prefers-reduced-motion:reduce){.flame,.glow{animation:none}}
+
+  /* ---------- cards ---------- */
+  .card{background:linear-gradient(180deg,var(--card),rgba(43,32,25,.75));border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:14px;text-align:left}
+  .entry .meta{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
+  .entry .q{font-family:var(--serif);font-style:italic;color:var(--amber);margin:8px 0 8px;line-height:1.4}
+  .entry .t{font-family:var(--serif);font-size:17px;line-height:1.6;white-space:pre-wrap;color:var(--soft)}
+  .entry.clip .t{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  button.entry{width:100%;display:block}
+
+  /* ---------- look back ---------- */
+  .jar-card{text-align:center;padding:24px 18px}
+  .jar{width:96px;height:112px;margin:0 auto 6px;display:block}
+  .jar-card .primary{max-width:280px;margin:16px auto 0}
+  .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .theme-btn{display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:left;min-height:62px}
+  .theme-btn .ic{font-size:21px}
+  .theme-btn .nm{font-size:15px;line-height:1.25;flex:1}
+  .theme-btn .ct{font-size:13px;color:var(--muted);min-width:18px;text-align:right}
+  .theme-btn:disabled{opacity:.4}
+  .back{color:var(--amber);font-size:16px;padding:4px 0;margin-bottom:6px}
+
+  /* ---------- settings ---------- */
+  .set-card h3{font-family:var(--serif);font-weight:500;font-size:19px;margin-bottom:6px}
+  .set-card p{color:var(--soft);font-size:15px;line-height:1.5}
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(14px,4.4vw,19px);letter-spacing:.02em;white-space:nowrap;text-align:center;padding:14px;border-radius:14px;background:var(--bg2);border:1px dashed rgba(242,181,107,.45);color:var(--amber);margin:12px 0;user-select:all;-webkit-user-select:all}
+  input.code-in{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.05em;text-transform:uppercase;padding:13px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--text);outline:none;margin-top:12px}
+  input.code-in:focus{border-color:var(--amber)}
+  .status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:4px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--faint)}
+  .dot.ok{background:var(--sage)} .dot.busy{background:var(--amber)} .dot.err{background:var(--rose)}
+  .list-btn{display:block;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line);font-size:16px;color:var(--text)}
+  .list-btn:first-of-type{border-top:0}
+  .list-btn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+
+  /* ---------- nav ---------- */
+  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:6px;
+      padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);
+      background:linear-gradient(180deg,rgba(28,20,16,0),rgba(28,20,16,.92) 35%);}
+  nav .wrap{display:flex;gap:4px;background:rgba(43,32,25,.92);border:1px solid var(--line);border-radius:999px;padding:5px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  nav button{display:flex;align-items:center;gap:6px;padding:10px 13px;border-radius:999px;color:var(--muted);font-size:15px;white-space:nowrap}
+  nav button svg{width:18px;height:18px;flex:none}
+  nav button.active{background:rgba(242,181,107,.16);color:var(--amber)}
+
+  /* ---------- sheet + toast ---------- */
+  .scrim{position:fixed;inset:0;z-index:40;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}
+  .scrim[hidden]{display:none}
+  .sheet{width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px)}
+  .sheet .handle{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
+  .sheet textarea{min-height:180px;margin-top:12px}
+  .sheet .row{justify-content:space-between}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;
+         background:var(--card2);border:1px solid var(--line);color:var(--text);padding:11px 16px;border-radius:999px;font-size:15px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+  .empty{text-align:center;color:var(--muted);padding:26px 10px;font-family:var(--serif);font-style:italic;font-size:17px}
+</style>
+</head>
+<body>
+<main>
+  <!-- ================= TONIGHT ================= -->
+  <section id="view-tonight">
+    <div id="write">
+      <p class="eyebrow" id="date"></p>
+      <div class="chip" id="chip"></div>
+      <h1 class="prompt" id="prompt"></h1>
+      <textarea id="text" placeholder="Take your time. Write as much or as little as you like…" aria-label="Your entry"></textarea>
+      <div class="row">
+        <button class="ghost" id="btn-another">↻ Another prompt</button>
+        <button class="ghost" id="btn-free" aria-pressed="false">✎ Free write</button>
+      </div>
+      <button class="primary" id="btn-save">Save tonight's entry</button>
+    </div>
+    <div id="done" class="done" hidden>
+      <svg class="candle" viewBox="0 0 84 120" aria-hidden="true">
+        <defs>
+          <radialGradient id="g-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f2b56b" stop-opacity=".55"/><stop offset="1" stop-color="#f2b56b" stop-opacity="0"/></radialGradient>
+          <linearGradient id="g-wax" x1="0" x2="1"><stop offset="0" stop-color="#e9d6bd"/><stop offset="1" stop-color="#cdb495"/></linearGradient>
+          <linearGradient id="g-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e3703a"/><stop offset=".55" stop-color="#f2b56b"/><stop offset="1" stop-color="#ffe7b8"/></linearGradient>
+        </defs>
+        <circle class="glow" cx="42" cy="34" r="34" fill="url(#g-glow)"/>
+        <path class="flame" d="M42 8 C50 22 54 30 50 40 C48 46 44 48 42 48 C40 48 36 46 34 40 C30 30 34 22 42 8Z" fill="url(#g-flame)"/>
+        <rect x="41" y="46" width="2" height="8" rx="1" fill="#3a2a1f"/>
+        <rect x="24" y="54" width="36" height="58" rx="7" fill="url(#g-wax)"/>
+        <path d="M24 62 C30 66 34 60 40 64 C46 68 52 60 60 63 L60 61 C60 57 57 54 53 54 L31 54 C27 54 24 57 24 61Z" fill="#f6eadb" opacity=".55"/>
+      </svg>
+      <h1 class="title">Saved. Sleep well.</h1>
+      <p class="muted" id="done-sub">A new theme will be waiting next time.</p>
+      <div id="done-entry"></div>
+    </div>
+  </section>
+
+  <!-- ================= LOOK BACK ================= -->
+  <section id="view-look" hidden>
+    <div id="look-home">
+      <p class="eyebrow" id="look-count"></p>
+      <h1 class="title">Look back</h1>
+      <div class="card jar-card">
+        <svg class="jar" viewBox="0 0 96 112" aria-hidden="true">
+          <defs><linearGradient id="g-jar" x1="0" x2="1"><stop offset="0" stop-color="#f2b56b" stop-opacity=".18"/><stop offset=".5" stop-color="#f2b56b" stop-opacity=".08"/><stop offset="1" stop-color="#f2b56b" stop-opacity=".2"/></linearGradient></defs>
+          <rect x="30" y="6" width="36" height="12" rx="4" fill="#a9785a"/>
+          <path d="M28 22 h40 c0 6 14 10 14 26 v44 c0 8 -6 14 -14 14 h-40 c-8 0 -14 -6 -14 -14 v-44 c0 -16 14 -20 14 -26z" fill="url(#g-jar)" stroke="#f2b56b" stroke-opacity=".55" stroke-width="2"/>
+          <g fill="#f2b56b"><rect x="30" y="74" width="16" height="11" rx="2" transform="rotate(-12 38 79)" opacity=".85"/><rect x="48" y="78" width="16" height="11" rx="2" transform="rotate(9 56 83)" opacity=".7"/><rect x="38" y="88" width="16" height="11" rx="2" transform="rotate(4 46 93)" opacity=".9"/><rect x="24" y="90" width="14" height="10" rx="2" transform="rotate(16 31 95)" opacity=".6"/><rect x="58" y="92" width="14" height="10" rx="2" transform="rotate(-8 65 97)" opacity=".75"/></g>
+        </svg>
+        <p class="lead" id="jar-lead">Every entry is a note in the jar.</p>
+        <div id="jar-result"></div>
+        <button class="primary" id="btn-draw">Draw from the jar</button>
+      </div>
+      <h2>By theme</h2>
+      <div class="themes" id="themes"></div>
+    </div>
+    <div id="look-theme" hidden>
+      <button class="back" id="btn-back">‹ All themes</button>
+      <h1 class="title" id="theme-title"></h1>
+      <p class="muted small" id="theme-sub"></p>
+      <div id="theme-list"></div>
+    </div>
+  </section>
+
+  <!-- ================= SETTINGS ================= -->
+  <section id="view-settings" hidden>
+    <p class="eyebrow">Settings</p>
+    <h1 class="title">Your journal</h1>
+    <div class="card set-card" id="sync-card"></div>
+    <div class="card set-card">
+      <h3>Export</h3>
+      <p>Keep a copy of everything you've written.</p>
+      <div style="margin-top:8px">
+        <button class="list-btn" id="btn-export-md">Readable text<small>A Markdown file you can read, print, or keep anywhere</small></button>
+        <button class="list-btn" id="btn-export-json">Backup file<small>JSON that can be imported back into this app</small></button>
+        <button class="list-btn" id="btn-import">Import a backup<small>Adds entries from a backup file; nothing is overwritten</small></button>
+      </div>
+      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    </div>
+    <div class="card set-card">
+      <h3>About</h3>
+      <p>One prompt a night from 15 themes, visited in a shuffled cycle. No streaks, no feed: write, then put the phone down.</p>
+      <p class="muted small" style="margin-top:8px" id="about-stats"></p>
+    </div>
+  </section>
+</main>
+
+<nav>
+  <div class="wrap">
+    <button data-view="tonight" class="active">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Tonight</button>
+    <button data-view="look">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8M9 3v3c-3 1-4 3-4 5v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8c0-2-1-4-4-5V3"/><path d="M9 15h6"/></svg>Look back</button>
+    <button data-view="settings">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
+  </div>
+</nav>
+
+<div class="scrim" id="scrim" hidden>
+  <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="prompts.js"></script>
+<script src="core.js"></script>
+<script>
+(function(){
+  'use strict';
+  const THEMES = GJ_PROMPTS.THEMES;
+  const STATE_KEY = 'gj.state.v1', DRAFT_KEY = 'gj.draft', SYNC_KEY = 'gj.sync';
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- tiny DOM helper (text is always set as text, never as HTML) ----------
+  function h(tag, attrs, ...kids){
+    const el = document.createElement(tag);
+    for (const [k,v] of Object.entries(attrs||{})){
+      if (k === 'class') el.className = v;
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+      else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
+    }
+    for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
+    return el;
+  }
+
+  // ---------- state ----------
+  function loadState(){
+    try { return GJ.normalize(JSON.parse(localStorage.getItem(STATE_KEY))); }
+    catch(e){ return GJ.emptyState(); }
+  }
+  let state = loadState();
+  if (GJ.ensureCycle(state, THEMES)) persist(false);
+
+  function persist(sync = true){
+    localStorage.setItem(STATE_KEY, JSON.stringify(state));
+    if (sync) scheduleSync();
+  }
+
+  function toast(msg){
+    const t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(()=>t.classList.remove('show'), 2600);
+  }
+
+  function themeName(id){ return id === GJ.FREE ? 'Free write' : (GJ.themeById(THEMES,id)||{name:id}).name; }
+  function themeIcon(id){ return id === GJ.FREE ? '✎' : (GJ.themeById(THEMES,id)||{icon:'•'}).icon; }
+  function shortDate(day){
+    const [y,m,d] = day.split('-').map(Number);
+    return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric', year: y !== new Date().getFullYear() ? 'numeric' : undefined});
+  }
+
+  function entryCard(e, opts = {}){
+    const tag = opts.button ? 'button' : 'article';
+    return h(tag, {class:'card entry' + (opts.clip ? ' clip' : ''), onclick: opts.button ? () => openEntry(e.id) : null},
+      h('div',{class:'meta'}, h('span',null, themeIcon(e.themeId)+'  '+themeName(e.themeId)), h('span',null, shortDate(e.date))),
+      e.prompt ? h('p',{class:'q'}, e.prompt) : null,
+      h('p',{class:'t', style: e.prompt ? null : 'margin-top:8px'}, e.text)
+    );
+  }
+
+  // ---------- navigation ----------
+  let view = 'tonight';
+  function show(v){
+    view = v;
+    for (const name of ['tonight','look','settings']) $('view-'+name).hidden = name !== v;
+    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
+    if (v === 'tonight') renderTonight();
+    if (v === 'look'){ $('look-home').hidden = false; $('look-theme').hidden = true; renderLook(); }
+    if (v === 'settings') renderSettings();
+    window.scrollTo(0,0);
+  }
+  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+
+  // ---------- tonight ----------
+  let freeWrite = false;
+  function loadDraft(){
+    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (d && d.day === GJ.dayKey()) return d; } catch(e){}
+    return null;
+  }
+  const draft = loadDraft();
+  if (draft){ $('text').value = draft.text || ''; freeWrite = !!draft.free; }
+
+  function saveDraft(){
+    localStorage.setItem(DRAFT_KEY, JSON.stringify({day: GJ.dayKey(), text: $('text').value, free: freeWrite}));
+  }
+
+  function autoGrow(){
+    const t = $('text'); t.style.height = 'auto'; t.style.height = Math.max(170, t.scrollHeight + 2) + 'px';
+  }
+  $('text').addEventListener('input', () => { saveDraft(); autoGrow(); });
+
+  function renderTonight(){
+    const day = GJ.dayKey();
+    const [y,m,d] = day.split('-').map(Number);
+    $('date').textContent = new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'long', month:'long', day:'numeric'});
+    const existing = GJ.entryForDay(state, day);
+    const typing = $('text').value.trim().length > 0 && !$('write').hidden;
+    if (existing && !typing){
+      $('write').hidden = true; $('done').hidden = false;
+      $('done-sub').textContent = existing.themeId === GJ.FREE
+        ? "Tonight's theme is still waiting for you next time."
+        : 'A new theme will be waiting next time.';
+      const box = $('done-entry'); box.replaceChildren(entryCard(existing),
+        h('div',{class:'row', style:'justify-content:center'}, h('button',{class:'ghost', onclick:()=>openEntry(existing.id)}, 'Edit tonight\'s entry')));
+      return;
+    }
+    $('write').hidden = false; $('done').hidden = true;
+    const cur = GJ.current(state, THEMES);
+    const chip = $('chip');
+    if (freeWrite){
+      chip.replaceChildren('✎  Free write', h('span',{class:'of'}, ' · ' + cur.theme.name + ' waits'));
+      $('prompt').textContent = 'Write about anything you feel grateful for tonight.';
+    } else {
+      chip.replaceChildren(cur.theme.icon + '  ' + cur.theme.name, h('span',{class:'of'}, ' · ' + cur.position + ' of ' + cur.total));
+      $('prompt').textContent = cur.prompt;
+    }
+    $('btn-free').classList.toggle('on', freeWrite);
+    $('btn-free').setAttribute('aria-pressed', String(freeWrite));
+    $('btn-another').disabled = freeWrite;
+    autoGrow();
+  }
+
+  $('btn-another').addEventListener('click', () => {
+    const p = $('prompt'); p.classList.add('fade');
+    setTimeout(() => { GJ.anotherPrompt(state, THEMES); persist(); renderTonight(); p.classList.remove('fade'); }, 200);
+  });
+  $('btn-free').addEventListener('click', () => { freeWrite = !freeWrite; saveDraft(); renderTonight(); });
+  $('btn-save').addEventListener('click', () => {
+    const text = $('text').value.trim();
+    if (!text){ toast('Write a few words first.'); $('text').focus(); return; }
+    GJ.addEntry(state, THEMES, {text, freeWrite});
+    persist();
+    $('text').value = ''; freeWrite = false; localStorage.removeItem(DRAFT_KEY);
+    $('text').blur();
+    renderTonight();
+    window.scrollTo({top:0, behavior:'smooth'});
+  });
+
+  // ---------- entry sheet (view / edit / delete) ----------
+  function openEntry(id){
+    const e = state.entries.find(x => x.id === id && !x.deleted);
+    if (!e) return;
+    const ta = h('textarea',{'aria-label':'Edit entry'}); ta.value = e.text;
+    const sheet = $('sheet');
+    sheet.replaceChildren(
+      h('div',{class:'handle'}),
+      h('p',{class:'eyebrow'}, GJ.formatDate(e.date)),
+      h('div',{class:'chip', style:'margin:10px 0 4px'}, themeIcon(e.themeId)+'  '+themeName(e.themeId)),
+      e.prompt ? h('p',{class:'prompt', style:'font-size:21px;margin:8px 0 0'}, e.prompt) : null,
+      ta,
+      h('button',{class:'primary', onclick:() => {
+        const t = ta.value.trim();
+        if (!t){ toast('An entry can\'t be empty. Use Delete instead.'); return; }
+        GJ.updateEntry(state, e.id, t); persist(); closeSheet(); refresh(); toast('Saved.');
+      }}, 'Save changes'),
+      h('div',{class:'row'},
+        h('button',{class:'ghost', onclick: closeSheet}, 'Close'),
+        h('button',{class:'ghost danger', onclick:() => {
+          if (!confirm('Delete this entry? This also removes it from your other phone.')) return;
+          GJ.deleteEntry(state, e.id); persist(); closeSheet(); refresh(); toast('Entry deleted.');
+        }}, 'Delete'))
+    );
+    $('scrim').hidden = false;
+  }
+  function closeSheet(){ $('scrim').hidden = true; $('sheet').replaceChildren(); }
+  $('scrim').addEventListener('click', (ev) => { if (ev.target === $('scrim')) closeSheet(); });
+
+  // ---------- look back ----------
+  let lastDrawn = null, openTheme = null;
+  function renderLook(){
+    const all = GJ.visibleEntries(state);
+    $('look-count').textContent = all.length === 1 ? '1 entry' : all.length + ' entries';
+    $('btn-draw').disabled = all.length === 0;
+    $('jar-lead').textContent = all.length ? 'Every entry is a note in the jar.' : 'Your jar is empty for now. Each entry you write becomes a note in it.';
+    if (lastDrawn && !all.some(e => e.id === lastDrawn)){ lastDrawn = null; $('jar-result').replaceChildren(); }
+    const grid = $('themes'); grid.replaceChildren();
+    const ids = THEMES.map(t => t.id).concat(GJ.FREE);
+    for (const id of ids){
+      const n = all.filter(e => e.themeId === id).length;
+      if (id === GJ.FREE && n === 0) continue;
+      grid.append(h('button',{class:'theme-btn', disabled: n === 0, onclick:() => showTheme(id)},
+        h('span',{class:'ic'}, themeIcon(id)), h('span',{class:'nm'}, themeName(id)), h('span',{class:'ct'}, n || '')));
+    }
+  }
+  $('btn-draw').addEventListener('click', () => {
+    const e = GJ.randomEntry(state, lastDrawn);
+    if (!e) return;
+    lastDrawn = e.id;
+    $('jar-result').replaceChildren(entryCard(e, {button:true}));
+    $('btn-draw').textContent = 'Draw another';
+  });
+  function showTheme(id){
+    openTheme = id;
+    $('look-home').hidden = true; $('look-theme').hidden = false;
+    renderTheme(); window.scrollTo(0,0);
+  }
+  function renderTheme(){
+    const id = openTheme, list = GJ.entriesByTheme(state, id);
+    $('theme-title').textContent = themeIcon(id) + '  ' + themeName(id);
+    $('theme-sub').textContent = list.length === 1 ? '1 entry · tap one to read or edit' : list.length + ' entries · tap one to read or edit';
+    $('theme-list').replaceChildren(...(list.length ? list.map(e => entryCard(e,{button:true, clip:true})) : [h('p',{class:'empty'}, 'Nothing here yet.')]));
+  }
+  $('btn-back').addEventListener('click', () => { $('look-home').hidden = false; $('look-theme').hidden = true; renderLook(); });
+
+  function refresh(){
+    if (view === 'tonight') renderTonight();
+    else if (view === 'look'){ if (!$('look-theme').hidden) renderTheme(); else renderLook(); }
+    else renderSettings();
+  }
+
+  // ---------- export / import ----------
+  async function saveFile(name, text, type){
+    const file = new File([text], name, {type});
+    // On phones the share sheet is the friendliest way to keep a file (Files, Drive, email…).
+    if (navigator.canShare && navigator.canShare({files:[file]})){
+      try { await navigator.share({files:[file], title: name}); return; }
+      catch(e){ if (e.name === 'AbortError') return; }
+    }
+    const url = URL.createObjectURL(file);
+    const a = h('a',{href:url, download:name}); document.body.append(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+  const stamp = () => GJ.dayKey();
+  $('btn-export-md').addEventListener('click', () => saveFile(`gratitude-journal-${stamp()}.md`, GJ.toMarkdown(state, THEMES), 'text/markdown'));
+  $('btn-export-json').addEventListener('click', () => saveFile(`gratitude-journal-backup-${stamp()}.json`, GJ.toBackup(state), 'application/json'));
+  $('btn-import').addEventListener('click', () => $('file-import').click());
+  $('file-import').addEventListener('change', async (ev) => {
+    const f = ev.target.files[0]; ev.target.value = '';
+    if (!f) return;
+    try {
+      const incoming = GJ.fromBackup(await f.text());
+      const before = GJ.visibleEntries(state).length;
+      state = GJ.mergeStates(state, incoming); GJ.ensureCycle(state, THEMES); persist();
+      const added = GJ.visibleEntries(state).length - before;
+      toast(added > 0 ? `Imported ${added} ${added === 1 ? 'entry' : 'entries'}.` : 'Nothing new in that backup.');
+      refresh();
+    } catch(e){ toast(e.message || 'Could not read that file.'); }
+  });
+
+  // ---------- sync ----------
+  // Settings: { code, lastSync } in localStorage. Keys are derived from the code in memory.
+  let syncCfg = (() => { try { return JSON.parse(localStorage.getItem(SYNC_KEY)) || null; } catch(e){ return null; } })();
+  let keys = null, syncStatus = 'idle', syncMsg = '', syncing = false, again = false, syncTimer = null;
+  const API = '/api/sync';
+
+  function saveSyncCfg(){ if (syncCfg) localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); else localStorage.removeItem(SYNC_KEY); }
+  async function getKeys(){ if (!keys || keys.code !== GJ.normalizeCode(syncCfg.code)) keys = await GJ.deriveKeys(syncCfg.code); return keys; }
+
+  async function fetchRemote(k){
+    const r = await fetch(`${API}?id=${k.storageId}`, {cache:'no-store'});
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('Server said ' + r.status);
+    const body = await r.json();
+    return { etag: body.etag, state: await GJ.decryptState(body.payload, k.key) };
+  }
+
+  async function pushRemote(k, s, etag){
+    const headers = {'Content-Type':'application/json'};
+    if (etag) headers['If-Match'] = etag;
+    const r = await fetch(`${API}?id=${k.storageId}`, {method:'PUT', headers, body: JSON.stringify(await GJ.encryptState(s, k.key))});
+    if (r.status === 412) return false;
+    if (!r.ok) throw new Error('Server said ' + r.status);
+    return true;
+  }
+
+  function setSync(status, msg){ syncStatus = status; syncMsg = msg || ''; if (view === 'settings') renderSettings(); }
+
+  async function syncNow(){
+    if (!syncCfg) return;
+    if (syncing){ again = true; return; }
+    if (!navigator.onLine){ setSync('err', 'Offline. Will sync when you are back online.'); return; }
+    syncing = true; setSync('busy', 'Syncing…');
+    try {
+      const k = await getKeys();
+      for (let attempt = 0; attempt < 4; attempt++){
+        const remote = await fetchRemote(k);
+        const merged = remote ? GJ.mergeStates(state, remote.state) : GJ.normalize(state);
+        GJ.ensureCycle(merged, THEMES);
+        const needsPush = !remote || GJ.fingerprint(merged) !== GJ.fingerprint(remote.state);
+        if (needsPush && !(await pushRemote(k, merged, remote && remote.etag))) continue; // someone else wrote first: re-read
+        const changedHere = GJ.fingerprint(merged) !== GJ.fingerprint(state);
+        state = merged; persist(false);
+        if (changedHere && !document.querySelector('#scrim:not([hidden])')) refresh();
+        syncCfg.lastSync = Date.now(); saveSyncCfg();
+        setSync('ok');
+        return;
+      }
+      throw new Error('Kept colliding with the other phone. Try again.');
+    } catch(e){
+      setSync('err', e instanceof TypeError ? 'Could not reach the server. Will try again later.' : (e.message || 'Sync failed.'));
+    } finally {
+      syncing = false;
+      if (again){ again = false; scheduleSync(300); }
+    }
+  }
+  function scheduleSync(ms = 1200){ if (!syncCfg) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
+
+  function ago(t){
+    if (!t) return 'never';
+    const s = Math.round((Date.now() - t)/1000);
+    if (s < 60) return 'just now';
+    if (s < 3600) return Math.round(s/60) + ' min ago';
+    if (s < 86400) return Math.round(s/3600) + ' h ago';
+    return new Date(t).toLocaleDateString();
+  }
+
+  let syncUi = 'main'; // 'main' | 'join' | 'reveal'
+  function renderSettings(){
+    const n = GJ.visibleEntries(state).length, c = state.cycle;
+    $('about-stats').textContent = `${n} ${n === 1 ? 'entry' : 'entries'} · round ${c.round + 1} of the theme cycle, theme ${c.index + 1} of ${c.order.length}`;
+    const card = $('sync-card');
+    if (!syncCfg){
+      if (syncUi === 'join'){
+        const input = h('input',{class:'code-in', placeholder:'XXXX-XXXX-XXXX-XXXX-XXXX', autocomplete:'off', autocapitalize:'characters', spellcheck:'false', inputmode:'text'});
+        const go = h('button',{class:'primary'}, 'Connect');
+        go.addEventListener('click', async () => {
+          const code = GJ.normalizeCode(input.value);
+          if (!code){ toast('That code should be 20 letters and numbers.'); return; }
+          go.disabled = true; go.textContent = 'Connecting…';
+          try {
+            const k = await GJ.deriveKeys(code);
+            const remote = await fetchRemote(k);
+            if (!remote){ toast('No journal found for that code. Check it and try again.'); go.disabled = false; go.textContent = 'Connect'; return; }
+            syncCfg = {code, lastSync:0}; keys = k; saveSyncCfg(); syncUi = 'main';
+            await syncNow(); toast('Connected. Your phones are in sync.');
+          } catch(e){
+            toast(e instanceof TypeError ? 'Could not reach the server.' : (e.name === 'OperationError' ? 'That code does not match this journal.' : e.message));
+            go.disabled = false; go.textContent = 'Connect';
+          }
+        });
+        card.replaceChildren(h('h3',null,'Enter your sync code'),
+          h('p',null,'On your other phone, open Settings and tap "Show sync code". Type it in here.'),
+          input, go, h('div',{class:'row'}, h('button',{class:'ghost', onclick:() => { syncUi='main'; renderSettings(); }}, 'Cancel')));
+        setTimeout(() => input.focus(), 50);
+        return;
+      }
+      card.replaceChildren(h('h3',null,'Sync between phones'),
+        h('p',null,'Keep this journal the same on your iPhone and Android. Entries are encrypted on the phone before they leave it; only someone with the sync code can read them.'),
+        h('button',{class:'primary', onclick: startSync}, 'Start sync on this phone'),
+        h('div',{class:'row'}, h('button',{class:'ghost', onclick:() => { syncUi='join'; renderSettings(); }}, 'I have a code from my other phone')));
+      return;
+    }
+    const dot = h('span',{class:'dot ' + (syncStatus === 'ok' ? 'ok' : syncStatus === 'busy' ? 'busy' : syncStatus === 'err' ? 'err' : '')});
+    const line = syncStatus === 'busy' ? 'Syncing…' : syncStatus === 'err' ? syncMsg : 'Synced ' + ago(syncCfg.lastSync);
+    card.replaceChildren(h('h3',null,'Sync is on'), h('div',{class:'status'}, dot, line),
+      syncUi === 'reveal'
+        ? h('div',null, h('div',{class:'code'}, syncCfg.code),
+            h('p',{class:'small'}, 'Enter this on your other phone under Settings → "I have a code". Keep it private: it is the key to your journal.'),
+            h('div',{class:'row'}, h('button',{class:'ghost', onclick: copyCode}, 'Copy code'), h('button',{class:'ghost', onclick:() => { syncUi='main'; renderSettings(); }}, 'Hide')))
+        : null,
+      h('div',{style:'margin-top:10px'},
+        h('button',{class:'list-btn', onclick: () => syncNow()}, 'Sync now'),
+        syncUi !== 'reveal' ? h('button',{class:'list-btn', onclick:() => { syncUi='reveal'; renderSettings(); }}, 'Show sync code', h('small',null,'To connect your other phone')) : null,
+        h('button',{class:'list-btn', onclick: stopSync}, 'Stop syncing on this phone', h('small',null,'Entries stay on this phone')),
+        h('button',{class:'list-btn danger', onclick: deleteCloud}, 'Delete the cloud copy', h('small',null,'Stops sync on all phones; each phone keeps its own entries'))));
+  }
+
+  async function startSync(){
+    const code = GJ.generateCode();
+    syncCfg = {code, lastSync:0}; keys = null; saveSyncCfg(); syncUi = 'reveal';
+    renderSettings(); await syncNow();
+  }
+  async function copyCode(){
+    try { await navigator.clipboard.writeText(syncCfg.code); toast('Code copied.'); } catch(e){ toast('Select the code to copy it.'); }
+  }
+  function stopSync(){
+    if (!confirm('Stop syncing on this phone? Your entries stay here, and the other phone keeps syncing.')) return;
+    syncCfg = null; keys = null; saveSyncCfg(); syncUi = 'main'; setSync('idle'); renderSettings(); toast('Sync is off on this phone.');
+  }
+  async function deleteCloud(){
+    if (!confirm('Delete the encrypted cloud copy? Each phone keeps its own entries, but they will stop syncing.')) return;
+    try {
+      const k = await getKeys();
+      const r = await fetch(`${API}?id=${k.storageId}`, {method:'DELETE'});
+      if (!r.ok) throw new Error('Server said ' + r.status);
+      syncCfg = null; keys = null; saveSyncCfg(); syncUi = 'main'; setSync('idle'); renderSettings(); toast('Cloud copy deleted.');
+    } catch(e){ toast(e instanceof TypeError ? 'Could not reach the server.' : e.message); }
+  }
+
+  // ---------- lifecycle ----------
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible'){ refresh(); scheduleSync(200); }
+  });
+  window.addEventListener('online', () => scheduleSync(200));
+
+  renderTonight();
+  scheduleSync(400);
+
+  if ('serviceWorker' in navigator){
+    window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+  }
+})();
+</script>
+</body>
+</html>

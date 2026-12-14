@@ -1,0 +1,31 @@
+# Netlify config for the Gratitude Journal PWA.
+# Set this Netlify site's BASE directory to `gratitude` (Site configuration > Build & deploy).
+# No build command: the page is static; Netlify bundles the sync function on its own.
+[build]
+  publish = "."
+  command = ""
+
+[functions]
+  directory = "netlify/functions"
+
+# Service workers need the right MIME type and no aggressive caching on the app shell.
+[[headers]]
+  for = "/sw.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+    Content-Type = "application/javascript"
+
+[[headers]]
+  for = "/index.html"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/*.js"
+  [headers.values]
+    Cache-Control = "no-cache"
+
+[[headers]]
+  for = "/manifest.json"
+  [headers.values]
+    Content-Type = "application/manifest+json"

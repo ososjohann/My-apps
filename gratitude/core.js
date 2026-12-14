@@ -1,0 +1,356 @@
+// Core logic for the gratitude journal: no DOM here, so it can be tested in Node.
+//
+// State shape (stored in localStorage, and encrypted as a whole for sync):
+// {
+//   v: 1,
+//   entries: [{ id, date, themeId, promptIdx, prompt, text, createdAt, updatedAt, deleted? }],
+//   cycle:   { order: [themeId...], index, round, promptIdx, updatedAt },
+//   used:    { [themeId]: { round, idx: [promptIdx...] } }
+// }
+// themeId is 'free' for a free-write entry (free writes do not use up the day's theme).
+(function (root) {
+  const DAY_CUTOFF_HOUR = 5; // before 5am counts as the previous day (journaling after midnight)
+  const FREE = 'free';
+
+  // ---------- small helpers ----------
+  function pad(n) { return String(n).padStart(2, '0'); }
+
+  function dayKey(now) {
+    const d = new Date(now == null ? Date.now() : now);
+    if (d.getHours() < DAY_CUTOFF_HOUR) d.setDate(d.getDate() - 1);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+  }
+
+  function uid() {
+    const b = new Uint8Array(12);
+    crypto.getRandomValues(b);
+    return Array.from(b, (x) => x.toString(16).padStart(2, '0')).join('');
+  }
+
+  function randInt(n, rng) { return Math.floor((rng || Math.random)() * n); }
+
+  function shuffle(arr, rng) {
+    const a = arr.slice();
+    for (let i = a.length - 1; i > 0; i--) {
+      const j = randInt(i + 1, rng);
+      [a[i], a[j]] = [a[j], a[i]];
+    }
+    return a;
+  }
+
+  // A fresh random order of themes. `avoidFirst` (the theme that just ended a round)
+  // is never placed first, so the same theme never comes up two days running.
+  function newOrder(themeIds, avoidFirst, rng) {
+    const order = shuffle(themeIds, rng);
+    if (avoidFirst && order.length > 1 && order[0] === avoidFirst) {
+      const j = 1 + randInt(order.length - 1, rng);
+      [order[0], order[j]] = [order[j], order[0]];
+    }
+    return order;
+  }
+
+  function emptyState() {
+    return { v: 1, entries: [], cycle: { order: [], index: 0, round: 0, promptIdx: null, updatedAt: 0 }, used: {} };
+  }
+
+  function themeById(themes, id) { return themes.find((t) => t.id === id) || null; }
+
+  // ---------- prompts ----------
+  function usedFor(state, themeId) {
+    return state.used[themeId] || { round: 0, idx: [] };
+  }
+
+  // Pick a prompt index for a theme that has not been used yet this round.
+  // `exclude` is skipped too (the prompt currently on screen when asking for another).
+  function pickPrompt(state, theme, rng, exclude) {
+    const n = theme.prompts.length;
+    const used = new Set(usedFor(state, theme.id).idx);
+    let pool = [];
+    for (let i = 0; i < n; i++) if (!used.has(i) && i !== exclude) pool.push(i);
+    if (pool.length === 0) {
+      // Everything unused is on screen already: fall back to any prompt but the current one.
+      for (let i = 0; i < n; i++) if (i !== exclude) pool.push(i);
+    }
+    if (pool.length === 0) return 0;
+    return pool[randInt(pool.length, rng)];
+  }
+
+  function markPromptUsed(state, theme, promptIdx) {
+    const u = usedFor(state, theme.id);
+    const idx = new Set(u.idx);
+    idx.add(promptIdx);
+    if (idx.size >= theme.prompts.length) {
+      // Every prompt in this theme has been written: start a new round of prompts.
+      state.used[theme.id] = { round: u.round + 1, idx: [] };
+    } else {
+      state.used[theme.id] = { round: u.round, idx: Array.from(idx).sort((a, b) => a - b) };
+    }
+  }
+
+  // Make sure the cycle is valid for the current theme list (first run, or themes changed),
+  // and that the current theme has a prompt chosen. Returns true if the state changed.
+  function ensureCycle(state, themes, rng, now) {
+    const ids = themes.map((t) => t.id);
+    const c = state.cycle;
+    let changed = false;
+    const sameSet = c.order.length === ids.length && ids.every((id) => c.order.includes(id));
+    if (!sameSet) {
+      const done = c.order.slice(0, c.index).filter((id) => ids.includes(id));
+      const missing = ids.filter((id) => !done.includes(id));
+      // Keep the themes already written this round in place, shuffle the rest after them.
+      c.order = done.concat(shuffle(missing, rng));
+      c.index = Math.min(done.length, c.order.length - 1);
+      if (c.index < 0) c.index = 0;
+      c.promptIdx = null;
+      changed = true;
+    }
+    const theme = themeById(themes, c.order[c.index]);
+    if (c.promptIdx == null || c.promptIdx >= theme.prompts.length) {
+      c.promptIdx = pickPrompt(state, theme, rng);
+      changed = true;
+    }
+    if (changed) c.updatedAt = now == null ? Date.now() : now;
+    return changed;
+  }
+
+  function current(state, themes) {
+    const c = state.cycle;
+    const theme = themeById(themes, c.order[c.index]);
+    return {
+      theme,
+      promptIdx: c.promptIdx,
+      prompt: theme.prompts[c.promptIdx],
+      position: c.index + 1,
+      total: c.order.length
+    };
+  }
+
+  function anotherPrompt(state, themes, rng, now) {
+    const c = state.cycle;
+    const theme = themeById(themes, c.order[c.index]);
+    c.promptIdx = pickPrompt(state, theme, rng, c.promptIdx);
+    c.updatedAt = now == null ? Date.now() : now;
+    return current(state, themes);
+  }
+
+  function advanceCycle(state, themes, rng, now) {
+    const c = state.cycle;
+    const ended = c.order[c.index];
+    c.index += 1;
+    if (c.index >= c.order.length) {
+      c.order = newOrder(themes.map((t) => t.id), ended, rng);
+      c.index = 0;
+      c.round += 1;
+    }
+    c.promptIdx = pickPrompt(state, themeById(themes, c.order[c.index]), rng);
+    c.updatedAt = now == null ? Date.now() : now;
+  }
+
+  // ---------- entries ----------
+  function visibleEntries(state) {
+    return state.entries
+      .filter((e) => !e.deleted)
+      .sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt));
+  }
+
+  function entryForDay(state, day) {
+    return visibleEntries(state).find((e) => e.date === day) || null;
+  }
+
+  // Save tonight's entry. A themed entry uses up the day's theme and moves the cycle on;
+  // a free write does not, so the same theme is waiting next time.
+  function addEntry(state, themes, opts, rng) {
+    const now = opts.now == null ? Date.now() : opts.now;
+    const text = String(opts.text || '').trim();
+    if (!text) throw new Error('Entry is empty');
+    let entry;
+    if (opts.freeWrite) {
+      entry = { id: uid(), date: opts.date || dayKey(now), themeId: FREE, promptIdx: null, prompt: '', text, createdAt: now, updatedAt: now };
+    } else {
+      const cur = current(state, themes);
+      entry = { id: uid(), date: opts.date || dayKey(now), themeId: cur.theme.id, promptIdx: cur.promptIdx, prompt: cur.prompt, text, createdAt: now, updatedAt: now };
+      markPromptUsed(state, cur.theme, cur.promptIdx);
+      advanceCycle(state, themes, rng, now);
+    }
+    state.entries.push(entry);
+    return entry;
+  }
+
+  function updateEntry(state, id, text, now) {
+    const e = state.entries.find((x) => x.id === id);
+    if (!e) return null;
+    e.text = String(text).trim();
+    e.updatedAt = now == null ? Date.now() : now;
+    return e;
+  }
+
+  // Deletion leaves a tombstone so the other phone learns about it on the next sync.
+  function deleteEntry(state, id, now) {
+    const e = state.entries.find((x) => x.id === id);
+    if (!e) return false;
+    e.deleted = true;
+    e.text = '';
+    e.updatedAt = now == null ? Date.now() : now;
+    return true;
+  }
+
+  function randomEntry(state, excludeId, rng) {
+    const list = visibleEntries(state);
+    if (!list.length) return null;
+    const pool = list.length > 1 ? list.filter((e) => e.id !== excludeId) : list;
+    return pool[randInt(pool.length, rng)];
+  }
+
+  function entriesByTheme(state, themeId) {
+    return visibleEntries(state).filter((e) => e.themeId === themeId);
+  }
+
+  // ---------- merging two copies (this phone + the cloud copy) ----------
+  function mergeStates(a, b) {
+    a = normalize(a); b = normalize(b);
+    const out = emptyState();
+    const byId = new Map();
+    for (const e of a.entries.concat(b.entries)) {
+      const prev = byId.get(e.id);
+      if (!prev || e.updatedAt > prev.updatedAt || (e.updatedAt === prev.updatedAt && e.deleted && !prev.deleted)) {
+        byId.set(e.id, e);
+      }
+    }
+    out.entries = Array.from(byId.values()).map((e) => Object.assign({}, e))
+      .sort((x, y) => x.createdAt - y.createdAt || (x.id < y.id ? -1 : 1));
+
+    const ca = a.cycle, cb = b.cycle;
+    out.cycle = Object.assign({}, cb.updatedAt > ca.updatedAt ? cb : ca);
+    out.cycle.order = out.cycle.order.slice();
+
+    const themeIds = new Set(Object.keys(a.used).concat(Object.keys(b.used)));
+    for (const id of themeIds) {
+      const ua = a.used[id], ub = b.used[id];
+      if (!ua || !ub) { out.used[id] = clone(ua || ub); continue; }
+      if (ua.round !== ub.round) out.used[id] = clone(ua.round > ub.round ? ua : ub);
+      else out.used[id] = { round: ua.round, idx: Array.from(new Set(ua.idx.concat(ub.idx))).sort((x, y) => x - y) };
+    }
+    return out;
+  }
+
+  function clone(x) { return JSON.parse(JSON.stringify(x)); }
+
+  // Fill in anything missing from an older or hand-edited copy.
+  function normalize(s) {
+    const base = emptyState();
+    if (!s || typeof s !== 'object') return base;
+    return {
+      v: 1,
+      entries: Array.isArray(s.entries) ? s.entries.filter((e) => e && e.id && e.date) : [],
+      cycle: Object.assign(base.cycle, s.cycle || {}),
+      used: s.used && typeof s.used === 'object' ? s.used : {}
+    };
+  }
+
+  // A stable fingerprint used to decide whether a merge changed anything worth uploading.
+  function fingerprint(s) {
+    s = normalize(s);
+    const entries = s.entries.slice().sort((x, y) => (x.id < y.id ? -1 : 1))
+      .map((e) => [e.id, e.updatedAt, e.deleted ? 1 : 0]);
+    const used = Object.keys(s.used).sort().map((k) => [k, s.used[k].round, s.used[k].idx]);
+    return JSON.stringify([entries, s.cycle.updatedAt, used]);
+  }
+
+  // ---------- export / import ----------
+  function formatDate(day) {
+    const [y, m, d] = day.split('-').map(Number);
+    return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+  }
+
+  function toMarkdown(state, themes) {
+    const list = visibleEntries(state).slice().reverse();
+    const lines = ['# Gratitude journal', '', `${list.length} entries, exported ${formatDate(dayKey())}.`, ''];
+    for (const e of list) {
+      const theme = e.themeId === FREE ? 'Free write' : (themeById(themes, e.themeId) || { name: e.themeId }).name;
+      lines.push(`## ${formatDate(e.date)}`, '', `*${theme}*${e.prompt ? ': ' + e.prompt : ''}`, '', e.text, '');
+    }
+    return lines.join('\n');
+  }
+
+  function toBackup(state) {
+    return JSON.stringify({ app: 'gratitude-journal', exportedAt: new Date().toISOString(), state: normalize(state) }, null, 2);
+  }
+
+  function fromBackup(text) {
+    const data = JSON.parse(text);
+    if (!data || data.app !== 'gratitude-journal' || !data.state) throw new Error('This is not a gratitude journal backup file.');
+    return normalize(data.state);
+  }
+
+  // ---------- sync code + encryption ----------
+  // The sync code is 20 random characters (100 bits). From it we derive two things:
+  //  - a storage id (SHA-256), which is all the server ever sees, and
+  //  - an AES-GCM key (PBKDF2), so the server only stores encrypted text.
+  const ALPHABET = '0123456789ABCDEFGHJKMNPQRSTVWXYZ'; // Crockford base32: no I, L, O, U
+
+  function generateCode() {
+    const b = new Uint8Array(20);
+    crypto.getRandomValues(b);
+    const chars = Array.from(b, (x) => ALPHABET[x % 32]).join(''); // 256 is a multiple of 32: no bias
+    return chars.match(/.{4}/g).join('-');
+  }
+
+  function normalizeCode(input) {
+    const s = String(input || '').toUpperCase().replace(/[\s-]/g, '')
+      .replace(/O/g, '0').replace(/[IL]/g, '1');
+    if (!/^[0-9A-HJKMNP-TV-Z]{20}$/.test(s)) return null;
+    return s.match(/.{4}/g).join('-');
+  }
+
+  const enc = new TextEncoder();
+  const dec = new TextDecoder();
+
+  function toB64(buf) {
+    const bytes = new Uint8Array(buf);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    return btoa(bin);
+  }
+  function fromB64(s) {
+    const bin = atob(s);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+  function hex(buf) { return Array.from(new Uint8Array(buf), (x) => x.toString(16).padStart(2, '0')).join(''); }
+
+  async function deriveKeys(code) {
+    const norm = normalizeCode(code);
+    if (!norm) throw new Error('That sync code does not look right.');
+    const storageId = hex(await crypto.subtle.digest('SHA-256', enc.encode('gratitude-journal/id/' + norm)));
+    const material = await crypto.subtle.importKey('raw', enc.encode(norm), 'PBKDF2', false, ['deriveKey']);
+    const key = await crypto.subtle.deriveKey(
+      { name: 'PBKDF2', salt: enc.encode('gratitude-journal/key/v1'), iterations: 150000, hash: 'SHA-256' },
+      material, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']
+    );
+    return { code: norm, storageId, key };
+  }
+
+  async function encryptState(state, key) {
+    const iv = new Uint8Array(12);
+    crypto.getRandomValues(iv);
+    const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, enc.encode(JSON.stringify(normalize(state))));
+    return { v: 1, iv: toB64(iv), ct: toB64(ct) };
+  }
+
+  async function decryptState(payload, key) {
+    if (!payload || payload.v !== 1) throw new Error('Unknown sync format');
+    const pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: fromB64(payload.iv) }, key, fromB64(payload.ct));
+    return normalize(JSON.parse(dec.decode(pt)));
+  }
+
+  const api = {
+    FREE, dayKey, uid, shuffle, newOrder, emptyState, normalize, themeById,
+    pickPrompt, markPromptUsed, ensureCycle, current, anotherPrompt, advanceCycle,
+    visibleEntries, entryForDay, addEntry, updateEntry, deleteEntry, randomEntry, entriesByTheme,
+    mergeStates, fingerprint, formatDate, toMarkdown, toBackup, fromBackup,
+    generateCode, normalizeCode, deriveKeys, encryptState, decryptState
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.GJ = api;
+})(typeof self !== 'undefined' ? self : this);
