@@ -20,7 +20,7 @@
     --kraft:#4a392b;
     --ink:#f7ecdc; --soft:#e7d6c0; --muted:#bea58e; --faint:#8e7764;
     --amber:#efb46c;
-    --accent:#d9714a;        /* terracotta: the warm accent */
+    --accent:#bd5c38;        /* terracotta: the warm accent (cream text on it is 4:1) */
     --accent-text:#f29a6e;   /* the same hue, light enough for text on dark */
     --rose:#ee8f74;
     --stitch:#6c5645;
@@ -53,7 +53,8 @@
   .top-actions{display:flex;align-items:center;gap:18px}
   .icon-link{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:16px;padding:6px 0}
   .icon-link svg.ic{width:21px;height:21px;color:var(--accent-text)}
-  .gear{color:var(--muted);padding:6px}
+  .gear{color:var(--muted);padding:6px;position:relative}
+  .gear.alert::after{content:"";position:absolute;top:5px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent-text)}
 
   /* the paper slip */
   .paper{filter:drop-shadow(0 10px 14px rgba(0,0,0,.32));transform:rotate(var(--tilt,0deg));margin:18px 2px 0}
@@ -101,6 +102,34 @@
   .rows button{display:block;width:100%;text-align:left;padding:15px 0;font-size:17px;border-bottom:2px dashed var(--stitch)}
   .rows button:last-child{border-bottom:0}
   .rows button.danger{color:var(--rose)}
+
+  /* folding the slip into the jar, and drawing a note out of it */
+  .slip{position:relative}
+  .slip::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;
+    background:linear-gradient(to bottom,rgba(0,0,0,0) 49%,rgba(0,0,0,.28) 50%,rgba(0,0,0,.12) 100%)}
+  .paper.fold-away{animation:foldAway 1.15s cubic-bezier(.45,.05,.35,1) forwards}
+  .paper.fold-away .slip::after{animation:crease 1.15s ease forwards}
+  @keyframes foldAway{
+    0%  {transform:translateY(0) rotate(var(--tilt,0deg)) scale(1,1)}
+    30% {transform:translateY(0) rotate(var(--tilt,0deg)) scale(1,.5)}
+    52% {transform:translateY(-12px) rotate(-3deg) scale(.46,.24);opacity:1}
+    100%{transform:translateY(60vh) rotate(8deg) scale(.3,.14);opacity:0}}
+  @keyframes crease{0%{opacity:0}25%{opacity:1}100%{opacity:1}}
+  #write.leaving .tag-wrap,#write.leaving .links{opacity:0;transition:opacity .3s}
+  .done.arrive{animation:rise .8s ease-out both}
+  .done.arrive .flame{animation:light .9s ease-out both,flicker 3.2s ease-in-out .9s infinite}
+  @keyframes rise{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+  @keyframes light{from{transform:scale(0,0);opacity:0}60%{opacity:1}to{transform:scale(1,1);opacity:1}}
+  .jar.wobble{transform-origin:50% 95%;animation:wobble .7s ease-in-out}
+  @keyframes wobble{0%,100%{transform:rotate(0)}20%{transform:rotate(-4deg)}45%{transform:rotate(3deg)}70%{transform:rotate(-1.5deg)}}
+  .paper.unfold{transform-origin:50% 0;animation:unfold .8s cubic-bezier(.3,.7,.3,1) both}
+  @keyframes unfold{
+    0%  {opacity:0;transform:translateY(-80px) rotate(var(--tilt,0deg)) scale(.3,.08)}
+    45% {opacity:1;transform:translateY(-8px) rotate(var(--tilt,0deg)) scale(1,.1)}
+    100%{transform:translateY(0) rotate(var(--tilt,0deg)) scale(1,1)}}
+  @media (prefers-reduced-motion:reduce){
+    .paper.fold-away,.paper.unfold,.jar.wobble,.done.arrive,.done.arrive .flame{animation:none}
+    .paper.fold-away .slip::after{animation:none}}
 
   /* done */
   .done{text-align:center}
@@ -253,6 +282,8 @@
       <button id="btn-good">Good prompts<span class="ct" id="ct-good"></span></button>
       <button id="btn-retired">Retired prompts<span class="ct" id="ct-retired"></span></button>
     </div>
+    <h2>Sound</h2>
+    <div class="rows"><button id="btn-sound" role="checkbox"></button></div>
     <h2>Export</h2>
     <div class="rows">
       <button id="btn-export-md">Export as text</button>
@@ -385,16 +416,83 @@
     else renderSettings();
   }
 
+  // ---------- sounds: paper rustle, a crease, a soft landing, glass ----------
+  // Made on the fly with the Web Audio API (no audio files). Quiet by design.
+  const Sound = (() => {
+    const KEY = 'gj.sound';
+    let ctx = null;
+    const enabled = () => localStorage.getItem(KEY) !== 'off';
+    function ac(){
+      if (!ctx){
+        const C = window.AudioContext || window.webkitAudioContext;
+        if (!C) return null;
+        // Play like a game sound: respects the iPhone silent switch and doesn't stop your music.
+        try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch(e){}
+        ctx = new C();
+      }
+      if (ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    // Paper: many tiny crackles (grains) over a soft hiss, shaped to rise and fall.
+    function paper(c, t0, dur, vol, density, tone){
+      const sr = c.sampleRate, len = Math.ceil(dur * sr);
+      const buf = c.createBuffer(1, len, sr), d = buf.getChannelData(0);
+      const env = (x) => Math.sin(Math.PI * Math.min(1, Math.max(0, x)));
+      for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.05 * env(i / len);
+      const grains = Math.round(dur * density);
+      for (let g = 0; g < grains; g++){
+        const start = Math.floor(Math.random() * len), amp = (0.15 + Math.random() * 0.85) * env(start / len);
+        const decay = (0.0015 + Math.random() * 0.01) * sr;
+        for (let i = 0; i < decay * 5 && start + i < len; i++) d[start + i] += (Math.random() * 2 - 1) * amp * Math.exp(-i / decay);
+      }
+      const src = c.createBufferSource(); src.buffer = buf;
+      const hp = c.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 500;
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = tone; bp.Q.value = 0.6;
+      const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 7500;
+      const g = c.createGain(); g.gain.value = vol;
+      src.connect(hp).connect(bp).connect(lp).connect(g).connect(c.destination);
+      src.start(t0);
+    }
+    // A small, soft glass ting: a few bell-like partials that fade fast.
+    function glass(c, t0, freq, vol){
+      for (const [ratio, amp] of [[1, 1], [2.76, 0.45], [5.4, 0.2]]){
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = freq * ratio;
+        g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol * amp, t0 + 0.004);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.5 / ratio + 0.15);
+        o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + 0.8);
+      }
+    }
+    // A folded note landing on other notes: a muffled, low pat.
+    function land(c, t0, vol){
+      const o = c.createOscillator(), g = c.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(170, t0); o.frequency.exponentialRampToValueAtTime(80, t0 + 0.12);
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.16);
+      o.connect(g).connect(c.destination); o.start(t0); o.stop(t0 + 0.2);
+      paper(c, t0, 0.07, vol * 0.8, 260, 1400);
+    }
+    const play = (fn) => { if (!enabled()) return; const c = ac(); if (c) fn(c, c.currentTime + 0.03); };
+    return {
+      enabled,
+      set(on){ localStorage.setItem(KEY, on ? 'on' : 'off'); },
+      // Saving: the slip is folded (rustle), creased (crisp crackle), and lands in the jar.
+      save: () => play((c, t) => { paper(c, t, 0.5, 0.42, 110, 3000); paper(c, t + 0.33, 0.1, 0.36, 320, 4200); land(c, t + 1.0, 0.2); glass(c, t + 1.03, 2350, 0.012); }),
+      // Drawing: notes shuffle against the glass, then one is unfolded.
+      draw: () => play((c, t) => { paper(c, t, 0.55, 0.32, 70, 2400); glass(c, t + 0.12, 2900, 0.01); glass(c, t + 0.37, 2250, 0.008); paper(c, t + 0.5, 0.45, 0.4, 95, 3400); }),
+      paper, glass, land
+    };
+  })();
+
   // ---------- prompt notes: "Good prompt" / "Don't show again" ----------
   function checkSvg(on){
     const s = document.createElementNS(SVGNS, 'svg'); s.setAttribute('viewBox','0 0 20 20'); s.setAttribute('aria-hidden','true');
     s.innerHTML = '<path d="M3.5 4.2c4.4-.5 8.8-.6 13.1-.2.4 4 .5 8 .1 12-4.3.5-8.7.5-13 .2-.4-4-.5-8 0-12z"/>' + (on ? '<path d="M6 10.4l2.8 3L15 6"/>' : '');
     return s;
   }
-  function markBoxes(themeId, idx, onChange){
-    const cur = GJ.getMark(state, themeId, idx);
+  function markBoxes(promptId, onChange){
+    const cur = GJ.getMark(state, promptId);
     const box = (v, label) => h('button',{class:'check' + (cur === v ? ' on' : ''), role:'checkbox', 'aria-checked': String(cur === v), onclick:() => {
-      GJ.setMark(state, themeId, idx, cur === v ? null : v); persist(); onChange();
+      GJ.setMark(state, promptId, cur === v ? null : v); persist(); onChange();
     }}, checkSvg(cur === v), label);
     return [box('good','Good prompt'), box('retired','Don’t show again')];
   }
@@ -436,20 +534,36 @@
       $('btn-free').textContent = 'Write about anything instead';
     }
     $('marks').hidden = freeWrite;
-    if (!freeWrite) $('marks').replaceChildren(...markBoxes(cur.theme.id, cur.promptIdx, () => { renderTonight.keep = true; renderTonight(); renderTonight.keep = false; }));
+    if (!freeWrite) $('marks').replaceChildren(...markBoxes(cur.promptId, () => { renderTonight.keep = true; renderTonight(); renderTonight.keep = false; }));
     autoGrow();
   }
 
   $('btn-free').addEventListener('click', () => { freeWrite = !freeWrite; saveDraft(); renderTonight(); });
+  const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let saving = false;
   $('btn-save').addEventListener('click', () => {
+    if (saving) return;
     const text = $('text').value.trim();
     if (!text){ toast('Write a few words first.'); $('text').focus(); return; }
+    // Save first, so nothing is lost if the phone is put down mid-animation.
     GJ.addEntry(state, THEMES, {text, freeWrite});
     persist();
-    $('text').value = ''; freeWrite = false; localStorage.removeItem(DRAFT_KEY);
+    freeWrite = false; localStorage.removeItem(DRAFT_KEY);
     $('text').blur();
-    renderTonight();
-    window.scrollTo({top:0, behavior:'smooth'});
+    Sound.save();
+    const finish = () => {
+      saving = false;
+      $('write').classList.remove('leaving'); paper.classList.remove('fold-away');
+      $('text').value = '';
+      renderTonight();
+      $('done').classList.remove('arrive'); void $('done').offsetWidth; $('done').classList.add('arrive');
+      window.scrollTo({top:0});
+    };
+    const paper = $('write').querySelector('.paper');
+    if (calm()) return finish();
+    saving = true;
+    $('write').classList.add('leaving'); paper.classList.add('fold-away');
+    setTimeout(finish, 1150);
   });
 
   // ---------- editing an entry (full-screen, the slip itself) ----------
@@ -460,9 +574,9 @@
     const inner = h('div',{class:'slip'},
       h('div',{class:'meta'}, h('span',{class:'theme'}, iconFor(e.themeId), themeName(e.themeId)), h('span',{class:'when'}, shortDate(e.date))),
       e.prompt ? h('p',{class:'q'}, e.prompt) : null, ta);
-    if (e.themeId !== GJ.FREE && e.promptIdx != null){
+    if (e.themeId !== GJ.FREE && e.promptId){
       const marks = h('div',{class:'marks'});
-      const draw = () => marks.replaceChildren(...markBoxes(e.themeId, e.promptIdx, draw));
+      const draw = () => marks.replaceChildren(...markBoxes(e.promptId, draw));
       draw(); inner.append(marks);
     }
     tear(inner, seedOf(e.id));
@@ -504,10 +618,25 @@
         iconFor(id), h('span',{class:'nm'}, themeName(id)), h('span',{class:'lead'}), h('span',{class:'ct'}, n))));
     }
   }
+  let drawing = false;
   $('btn-draw').addEventListener('click', () => {
+    if (drawing) return;
     const e = GJ.randomEntry(state, lastDrawn);
     if (!e) return;
-    lastDrawn = e.id; renderLook();
+    Sound.draw();
+    const reveal = () => {
+      drawing = false;
+      lastDrawn = e.id; renderLook();
+      const note = $('jar-result').querySelector('.paper');
+      if (note && !calm()) note.classList.add('unfold');
+      if (note) setTimeout(() => note.scrollIntoView({behavior: calm() ? 'auto' : 'smooth', block:'nearest'}), 150);
+    };
+    if (calm()) return reveal();
+    drawing = true;
+    const jar = document.querySelector('.jar');
+    jar.classList.remove('wobble'); void jar.getBoundingClientRect(); jar.classList.add('wobble');
+    $('jar-result').replaceChildren();
+    setTimeout(reveal, 480);
   });
   function renderTheme(){
     const list = GJ.entriesByTheme(state, openTheme);
@@ -567,7 +696,14 @@
     if (!r.ok) throw new Error('Server said ' + r.status);
     return true;
   }
-  function setSync(status, msg){ syncStatus = status; syncMsg = msg || ''; if (view === 'settings') renderSettings(); }
+  function setSync(status, msg){ syncStatus = status; syncMsg = msg || ''; updateAlert(); if (view === 'settings') renderSettings(); }
+  // A small dot on the gear only when sync has been failing for more than a day.
+  function updateAlert(){
+    const since = syncCfg && (syncCfg.lastSync || syncCfg.since);
+    const bad = !!syncCfg && syncStatus === 'err' && since && Date.now() - since > 864e5;
+    document.querySelector('.gear').classList.toggle('alert', bad);
+    document.querySelector('.gear').setAttribute('aria-label', bad ? 'Settings (sync needs attention)' : 'Settings');
+  }
 
   async function syncNow(){
     if (!syncCfg) return;
@@ -616,14 +752,18 @@
     $('notes-title').textContent = notesKind === 'good' ? 'Good prompts' : 'Retired prompts';
     $('notes-list').replaceChildren(...(list.length ? list.map(m => h('div',{class:'note-row'},
       h('p',{class:'txt'}, h('span',{class:'th'}, m.theme), m.text),
-      h('button',{class:'link quiet', onclick:() => { GJ.setMark(state, m.themeId, m.idx, null); persist(); renderNotes(); }},
+      h('button',{class:'link quiet', onclick:() => { GJ.setMark(state, m.id, null); persist(); renderNotes(); }},
         notesKind === 'good' ? 'Unmark' : 'Bring back')))
       : [h('p',{class:'empty'}, 'None yet.')]));
   }
 
   let syncUi = 'main'; // 'main' | 'join' | 'code'
   let offArmed = false;
+  $('btn-sound').addEventListener('click', () => { Sound.set(!Sound.enabled()); renderSettings(); if (Sound.enabled()) Sound.draw(); });
   function renderSettings(){
+    const on = Sound.enabled();
+    $('btn-sound').setAttribute('aria-checked', String(on));
+    $('btn-sound').replaceChildren(h('span',{class:'check' + (on ? ' on' : ''), style:'display:inline-flex;padding:0'}, checkSvg(on), 'Paper sounds'));
     const marks = GJ.markedPrompts(state, THEMES);
     $('ct-good').textContent = marks.filter(m => m.v === 'good').length || '';
     $('ct-retired').textContent = marks.filter(m => m.v === 'retired').length || '';
@@ -640,7 +780,7 @@
             const k = await GJ.deriveKeys(code);
             const remote = await fetchRemote(k);
             if (!remote){ toast('No journal found for that code.'); go.disabled = false; go.textContent = 'Connect'; return; }
-            syncCfg = {code, lastSync:0}; keys = k; saveSyncCfg(); syncUi = 'main';
+            syncCfg = {code, lastSync:0, since:Date.now()}; keys = k; saveSyncCfg(); syncUi = 'main';
             await syncNow(); toast('Connected.');
           } catch(e){
             toast(e instanceof TypeError ? 'Couldn’t reach the server.' : e.message);
@@ -675,7 +815,7 @@
   }
 
   async function startSync(){
-    syncCfg = {code: GJ.generateCode(), lastSync:0}; keys = null; saveSyncCfg(); syncUi = 'code';
+    syncCfg = {code: GJ.generateCode(), lastSync:0, since:Date.now()}; keys = null; saveSyncCfg(); syncUi = 'code';
     renderSettings(); await syncNow();
   }
   async function copyCode(){

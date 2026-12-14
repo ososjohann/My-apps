@@ -1,6 +1,6 @@
 // Service worker: offline-first cache for the Gratitude Journal.
 // Bump CACHE whenever the app files change so phones pick up the new version.
-const CACHE = 'gratitude-v4';
+const CACHE = 'gratitude-v6';
 const ASSETS = [
   './',
   './index.html',
@@ -23,19 +23,21 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Sync calls always go to the network. App files: network first (so updates land),
-// falling back to the cache when offline.
+// Stale-while-revalidate: answer straight from the saved copy (instant, even on weak
+// bedroom Wi-Fi), and fetch a fresh copy in the background for next time.
+// Sync calls (/api/) always go to the network and are never cached.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   const url = new URL(req.url);
   if (req.method !== 'GET' || url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
-  e.respondWith(
-    fetch(req).then((res) => {
-      if (res.ok) {
-        const copy = res.clone();
-        caches.open(CACHE).then((c) => c.put(req.mode === 'navigate' ? './index.html' : req, copy));
-      }
+  const key = req.mode === 'navigate' ? './index.html' : req;
+  e.respondWith(caches.open(CACHE).then(async (cache) => {
+    const cached = await cache.match(key, { ignoreSearch: true });
+    const fresh = fetch(req).then((res) => {
+      if (res.ok) cache.put(key, res.clone());
       return res;
-    }).catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req, { ignoreSearch: true }))
-  );
+    }).catch(() => null);
+    if (cached) { e.waitUntil(fresh); return cached; }
+    return (await fresh) || new Response('Offline', { status: 503 });
+  }));
 });

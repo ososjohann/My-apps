@@ -3,11 +3,11 @@
 // State shape (stored in localStorage, and encrypted as a whole for sync):
 // {
 //   v: 1,
-//   entries: [{ id, date, themeId, promptIdx, prompt, text, createdAt, updatedAt, deleted? }],
-//   cycle:   { order: [themeId...], index, round, promptIdx, updatedAt },
-//   used:    { [themeId]: { round, idx: [promptIdx...] } },
-//   marks:   { ["themeId:idx"]: { v: 'good' | 'retired' | null, at } },  your prompt notes
-//   onceUsed:{ ["themeId:idx"]: timestamp }   when a once-only prompt was last answered
+//   entries: [{ id, date, themeId, promptId, prompt, text, createdAt, updatedAt, deleted? }],
+//   cycle:   { order: [themeId...], index, round, promptId, updatedAt },
+//   used:    { [themeId]: { round, ids: [promptId...] } },
+//   marks:   { [promptId]: { v: 'good' | 'retired' | null, at } },  your prompt notes
+//   onceUsed:{ [promptId]: timestamp }   when a once-only prompt was last answered
 // }
 // themeId is 'free' for a free-write entry (free writes do not use up the day's theme).
 (function (root) {
@@ -53,93 +53,94 @@
   }
 
   function emptyState() {
-    return { v: 1, entries: [], cycle: { order: [], index: 0, round: 0, promptIdx: null, updatedAt: 0 }, used: {}, marks: {}, onceUsed: {} };
+    return { v: 1, entries: [], cycle: { order: [], index: 0, round: 0, promptId: null, updatedAt: 0 }, used: {}, marks: {}, onceUsed: {} };
   }
 
   function themeById(themes, id) { return themes.find((t) => t.id === id) || null; }
 
   // ---------- prompts ----------
-  // A prompt is either a plain string or { t, once: true }.
-  function promptText(p) { return typeof p === 'string' ? p : p.t; }
-  function isOnce(p) { return typeof p === 'object' && !!p.once; }
-  function pkey(themeId, idx) { return themeId + ':' + idx; }
-
-  function usedFor(state, themeId) {
-    return state.used[themeId] || { round: 0, idx: [] };
+  // A prompt is { id, t, kind: 'S' | 'B', once }. Everything refers to prompts by id,
+  // so prompts.js can be reworded, reordered or trimmed without losing your marks.
+  function promptText(p) { return p ? p.t : ''; }
+  function isOnce(p) { return !!(p && p.once); }
+  function findPrompt(theme, id) { return theme.prompts.find((p) => p.id === id) || null; }
+  function lookupPrompt(themes, id) {
+    for (const theme of themes) { const p = findPrompt(theme, id); if (p) return { theme, prompt: p }; }
+    return null;
   }
 
-  function getMark(state, themeId, idx) {
-    const m = state.marks && state.marks[pkey(themeId, idx)];
+  function usedFor(state, themeId) {
+    return state.used[themeId] || { round: 0, ids: [] };
+  }
+
+  function getMark(state, promptId) {
+    const m = state.marks && state.marks[promptId];
     return m ? m.v : null;
   }
 
   // Mark a prompt 'good', 'retired', or null (clear). Synced; newest mark wins.
-  function setMark(state, themeId, idx, v, now) {
+  function setMark(state, promptId, v, now) {
     state.marks = state.marks || {};
-    state.marks[pkey(themeId, idx)] = { v: v || null, at: now == null ? Date.now() : now };
+    state.marks[promptId] = { v: v || null, at: now == null ? Date.now() : now };
   }
 
   // Prompts that can be offered: not retired, and not a once-only prompt that is resting.
   function availablePrompts(state, theme, now) {
     now = now == null ? Date.now() : now;
-    const out = [];
-    theme.prompts.forEach((p, i) => {
-      if (getMark(state, theme.id, i) === 'retired') return;
-      const last = isOnce(p) && state.onceUsed && state.onceUsed[pkey(theme.id, i)];
-      if (last && now - last < ONCE_REST_MS) return;
-      out.push(i);
-    });
-    return out;
+    return theme.prompts.filter((p) => {
+      if (getMark(state, p.id) === 'retired') return false;
+      const last = p.once && state.onceUsed && state.onceUsed[p.id];
+      return !(last && now - last < ONCE_REST_MS);
+    }).map((p) => p.id);
   }
 
-  // Pick a prompt index for a theme that has not been used yet this round.
+  // Pick a prompt id for a theme that has not been used yet this round.
   // `exclude` is skipped too (the prompt currently on screen).
   function pickPrompt(state, theme, rng, exclude, now) {
     const avail = availablePrompts(state, theme, now);
-    const used = new Set(usedFor(state, theme.id).idx);
-    let pool = avail.filter((i) => !used.has(i) && i !== exclude);
-    if (pool.length === 0) pool = avail.filter((i) => i !== exclude);
+    const used = new Set(usedFor(state, theme.id).ids);
+    let pool = avail.filter((id) => !used.has(id) && id !== exclude);
+    if (pool.length === 0) pool = avail.filter((id) => id !== exclude);
     if (pool.length === 0) {
       // You retired everything in this theme: fall back to the whole list rather than nothing.
-      pool = theme.prompts.map((_, i) => i).filter((i) => i !== exclude);
+      pool = theme.prompts.map((p) => p.id).filter((id) => id !== exclude);
     }
-    if (pool.length === 0) return 0;
+    if (pool.length === 0) return theme.prompts[0].id;
     return pool[randInt(pool.length, rng)];
   }
 
-  function markPromptUsed(state, theme, promptIdx, now) {
+  function markPromptUsed(state, theme, promptId, now) {
     now = now == null ? Date.now() : now;
-    if (isOnce(theme.prompts[promptIdx])) {
+    if (isOnce(findPrompt(theme, promptId))) {
       state.onceUsed = state.onceUsed || {};
-      state.onceUsed[pkey(theme.id, promptIdx)] = now;
+      state.onceUsed[promptId] = now;
     }
     const u = usedFor(state, theme.id);
-    const idx = new Set(u.idx);
-    idx.add(promptIdx);
-    const left = availablePrompts(state, theme, now).filter((i) => !idx.has(i));
+    const ids = new Set(u.ids);
+    ids.add(promptId);
+    const left = availablePrompts(state, theme, now).filter((id) => !ids.has(id));
     if (left.length === 0) {
       // Every available prompt in this theme has been written: start a new round of prompts.
-      state.used[theme.id] = { round: u.round + 1, idx: [] };
+      state.used[theme.id] = { round: u.round + 1, ids: [] };
     } else {
-      state.used[theme.id] = { round: u.round, idx: Array.from(idx).sort((a, b) => a - b) };
+      state.used[theme.id] = { round: u.round, ids: Array.from(ids).sort() };
     }
   }
 
   // Your prompt notes, for the Settings list.
   function markedPrompts(state, themes) {
     const out = [];
-    for (const [k, m] of Object.entries(state.marks || {})) {
+    for (const [id, m] of Object.entries(state.marks || {})) {
       if (!m || !m.v) continue;
-      const [themeId, i] = k.split(':');
-      const theme = themeById(themes, themeId);
-      if (!theme || !theme.prompts[+i]) continue;
-      out.push({ themeId, idx: +i, theme: theme.name, text: promptText(theme.prompts[+i]), v: m.v, at: m.at });
+      const found = lookupPrompt(themes, id);
+      if (!found) continue; // a prompt that was deleted from prompts.js
+      out.push({ id, themeId: found.theme.id, theme: found.theme.name, text: found.prompt.t, v: m.v, at: m.at });
     }
     return out.sort((a, b) => b.at - a.at);
   }
 
   // Make sure the cycle is valid for the current theme list (first run, or themes changed),
-  // and that the current theme has a prompt chosen. Returns true if the state changed.
+  // and that the current theme has a valid prompt chosen. Returns true if the state changed.
   function ensureCycle(state, themes, rng, now) {
     const ids = themes.map((t) => t.id);
     const c = state.cycle;
@@ -152,12 +153,12 @@
       c.order = done.concat(shuffle(missing, rng));
       c.index = Math.min(done.length, c.order.length - 1);
       if (c.index < 0) c.index = 0;
-      c.promptIdx = null;
+      c.promptId = null;
       changed = true;
     }
     const theme = themeById(themes, c.order[c.index]);
-    if (c.promptIdx == null || c.promptIdx >= theme.prompts.length) {
-      c.promptIdx = pickPrompt(state, theme, rng, undefined, now);
+    if (!c.promptId || !findPrompt(theme, c.promptId)) {
+      c.promptId = pickPrompt(state, theme, rng, undefined, now);
       changed = true;
     }
     if (changed) c.updatedAt = now == null ? Date.now() : now;
@@ -169,9 +170,9 @@
     const theme = themeById(themes, c.order[c.index]);
     return {
       theme,
-      promptIdx: c.promptIdx,
-      prompt: promptText(theme.prompts[c.promptIdx]),
-      mark: getMark(state, theme.id, c.promptIdx),
+      promptId: c.promptId,
+      prompt: promptText(findPrompt(theme, c.promptId)),
+      mark: getMark(state, c.promptId),
       position: c.index + 1,
       total: c.order.length
     };
@@ -180,7 +181,7 @@
   function anotherPrompt(state, themes, rng, now) {
     const c = state.cycle;
     const theme = themeById(themes, c.order[c.index]);
-    c.promptIdx = pickPrompt(state, theme, rng, c.promptIdx, now);
+    c.promptId = pickPrompt(state, theme, rng, c.promptId, now);
     c.updatedAt = now == null ? Date.now() : now;
     return current(state, themes);
   }
@@ -194,7 +195,7 @@
       c.index = 0;
       c.round += 1;
     }
-    c.promptIdx = pickPrompt(state, themeById(themes, c.order[c.index]), rng, undefined, now);
+    c.promptId = pickPrompt(state, themeById(themes, c.order[c.index]), rng, undefined, now);
     c.updatedAt = now == null ? Date.now() : now;
   }
 
@@ -217,11 +218,11 @@
     if (!text) throw new Error('Entry is empty');
     let entry;
     if (opts.freeWrite) {
-      entry = { id: uid(), date: opts.date || dayKey(now), themeId: FREE, promptIdx: null, prompt: '', text, createdAt: now, updatedAt: now };
+      entry = { id: uid(), date: opts.date || dayKey(now), themeId: FREE, promptId: null, prompt: '', text, createdAt: now, updatedAt: now };
     } else {
       const cur = current(state, themes);
-      entry = { id: uid(), date: opts.date || dayKey(now), themeId: cur.theme.id, promptIdx: cur.promptIdx, prompt: cur.prompt, text, createdAt: now, updatedAt: now };
-      markPromptUsed(state, cur.theme, cur.promptIdx, now);
+      entry = { id: uid(), date: opts.date || dayKey(now), themeId: cur.theme.id, promptId: cur.promptId, prompt: cur.prompt, text, createdAt: now, updatedAt: now };
+      markPromptUsed(state, cur.theme, cur.promptId, now);
       advanceCycle(state, themes, rng, now);
     }
     state.entries.push(entry);
@@ -280,7 +281,7 @@
       const ua = a.used[id], ub = b.used[id];
       if (!ua || !ub) { out.used[id] = clone(ua || ub); continue; }
       if (ua.round !== ub.round) out.used[id] = clone(ua.round > ub.round ? ua : ub);
-      else out.used[id] = { round: ua.round, idx: Array.from(new Set(ua.idx.concat(ub.idx))).sort((x, y) => x - y) };
+      else out.used[id] = { round: ua.round, ids: Array.from(new Set((ua.ids || []).concat(ub.ids || []))).sort() };
     }
     for (const k of new Set(Object.keys(a.marks).concat(Object.keys(b.marks)))) {
       const ma = a.marks[k], mb = b.marks[k];
@@ -313,7 +314,7 @@
     s = normalize(s);
     const entries = s.entries.slice().sort((x, y) => (x.id < y.id ? -1 : 1))
       .map((e) => [e.id, e.updatedAt, e.deleted ? 1 : 0]);
-    const used = Object.keys(s.used).sort().map((k) => [k, s.used[k].round, s.used[k].idx]);
+    const used = Object.keys(s.used).sort().map((k) => [k, s.used[k].round, s.used[k].ids]);
     const marks = Object.keys(s.marks).sort().map((k) => [k, s.marks[k] && s.marks[k].v, s.marks[k] && s.marks[k].at]);
     const onceUsed = Object.keys(s.onceUsed).sort().map((k) => [k, s.onceUsed[k]]);
     return JSON.stringify([entries, s.cycle.updatedAt, used, marks, onceUsed]);
@@ -414,7 +415,7 @@
 
   const api = {
     FREE, dayKey, uid, shuffle, newOrder, emptyState, normalize, themeById,
-    promptText, isOnce, getMark, setMark, availablePrompts, markedPrompts,
+    promptText, isOnce, findPrompt, lookupPrompt, getMark, setMark, availablePrompts, markedPrompts,
     pickPrompt, markPromptUsed, ensureCycle, current, anotherPrompt, advanceCycle,
     visibleEntries, entryForDay, addEntry, updateEntry, deleteEntry, randomEntry, entriesByTheme,
     mergeStates, fingerprint, formatDate, toMarkdown, toBackup, fromBackup,

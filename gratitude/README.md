@@ -16,10 +16,14 @@ and a gear in the corner.
   same theme two days running. The theme only moves on when you save a themed entry.
 - **8–10 prompts per theme** (138 in `prompts.js`), not repeated until all of a theme's
   prompts have been used. Each theme mixes **specific** prompts (a concrete hook: a moment,
-  a sense, an object) and **broad** ones (open reflection), at least 4 of each; every prompt
-  is labelled `// S` or `// B` in `prompts.js`, and a test checks the balance.
+  a sense, an object) and **broad** ones (open reflection), at least 4 of each. In `prompts.js`
+  each prompt is written `S('home-03', '…')` or `B('home-07', '…')`; tests check the balance
+  and that no opener ("Which…", "Describe…") or filler word ("lately") takes over.
+- **Permanent prompt ids** (`home-03`): marks, "already used" records and once-only rests point
+  to the id, so prompts can be reworded, reordered or deleted safely. Never reuse an id for a
+  different question; a new prompt gets the next free number.
 - **Once-only prompts**: prompts whose answer rarely changes ("Who saw something in you…")
-  are wrapped in `once(...)`. After you answer one, it rests for a year.
+  carry `ONCE`. After you answer one, it rests for a year.
 - **Prompt notes**: two checkboxes at the foot of each slip, **Good prompt** and
   **Don't show again** (retires it). Both sync between phones. Settings → Prompts lists them;
   retired prompts can be brought back. The text export ends with both lists.
@@ -30,6 +34,11 @@ and a gear in the corner.
 - **Export**: readable Markdown, and a JSON backup that can be imported back (merged, never overwritten).
   On phones the files open the share sheet (save to Files / Drive / email).
 - Drafts are saved as you type, so closing the app doesn't lose anything.
+- **Saving**: the slip folds in half and drops into the jar; the candle lights. **Drawing**: the
+  jar wobbles and a note unfolds. Both respect the phone's "reduce motion" setting.
+- **Paper sounds** (Settings → Sound, on by default, per phone): a rustle, a crease and a soft
+  landing when saving; notes shuffling against glass and an unfolding when drawing. Made live
+  with the Web Audio API, no audio files. On iPhone they follow the silent switch.
 
 ## Sync between phones
 
@@ -40,7 +49,8 @@ The code never leaves the phones. From it each phone derives:
 - a storage id (SHA-256 hash), the only thing the server sees, and
 - an AES-GCM encryption key (PBKDF2), so the server stores only encrypted text.
 
-Each phone keeps a full local copy and works offline. On open, on return to the app,
+Each phone keeps a full local copy and works offline. If sync has been failing for more than
+a day, a small dot appears on the gear; otherwise nothing is shown. On open, on return to the app,
 when coming back online, and after each change, it downloads the encrypted copy, merges it
 (newest edit wins per entry; deletions sync too), and uploads the result. Uploads are
 conditional on the version last read (ETag), so two phones saving at once can't overwrite
@@ -63,7 +73,9 @@ This needs to be its **own Netlify site** (separate from the mood app), because 
      Safari can clear storage for sites not used in 7 days, but Home Screen web apps are exempt.
    - **Android**: Chrome → ⋮ → **Install app** (or "Add to Home screen").
 
-When you change app files, bump `CACHE` in `sw.js` so phones pick up the new version.
+The app opens instantly from the phone's saved copy and checks for a new version in the
+background, so an update shows up the second time you open it. When you change app files,
+bump `CACHE` in `sw.js`.
 
 ## Files
 
