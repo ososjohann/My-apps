@@ -7,7 +7,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gratitude">
-<meta name="theme-color" content="#1a130f">
+<meta name="theme-color" content="#2b2019">
 <title>Gratitude</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -16,12 +16,14 @@
   /* Paper goods: torn kraft slips, a gift-tag button, a book-index theme list,
      stitched dividers. No pills, no glows, no gradients. */
   :root{
-    --bg:#1a130f;
-    --kraft:#3a2c21;
-    --ink:#f3e6d3; --soft:#dccab3; --muted:#a8917a; --faint:#76614f;
-    --amber:#e9a95f; --rose:#e08a6d;
-    --tag:#d6b88c; --tag-ink:#2b1d12;
-    --stitch:#5a4636;
+    --bg:#2b2019;
+    --kraft:#4a392b;
+    --ink:#f7ecdc; --soft:#e7d6c0; --muted:#bea58e; --faint:#8e7764;
+    --amber:#efb46c;
+    --accent:#d9714a;        /* terracotta: the warm accent */
+    --accent-text:#f29a6e;   /* the same hue, light enough for text on dark */
+    --rose:#ee8f74;
+    --stitch:#6c5645;
     --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
     --sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
     --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
@@ -39,9 +41,9 @@
   p{line-height:1.55}
 
   /* links: plain words, underlined like ink */
-  .link{color:var(--amber);font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:rgba(233,169,95,.45);padding:6px 0}
+  .link{color:var(--accent-text);font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:rgba(242,154,110,.5);padding:6px 0}
   .link.quiet{color:var(--muted);text-decoration-color:rgba(168,145,122,.4)}
-  .link.danger{color:var(--rose);text-decoration-color:rgba(224,138,109,.45)}
+  .link.danger{color:var(--rose);text-decoration-color:rgba(238,143,116,.5)}
   .links{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
   .center{text-align:center;justify-content:center}
 
@@ -50,35 +52,35 @@
   .date{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:17px}
   .top-actions{display:flex;align-items:center;gap:18px}
   .icon-link{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:16px;padding:6px 0}
-  .icon-link svg.ic{width:21px;height:21px;color:var(--amber)}
+  .icon-link svg.ic{width:21px;height:21px;color:var(--accent-text)}
   .gear{color:var(--muted);padding:6px}
 
   /* the paper slip */
-  .paper{filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transform:rotate(var(--tilt,0deg));margin:18px 2px 0}
+  .paper{filter:drop-shadow(0 10px 14px rgba(0,0,0,.32));transform:rotate(var(--tilt,0deg));margin:18px 2px 0}
   .slip{background:var(--kraft) var(--grain);padding:30px 22px 32px;color:var(--ink)}
-  .slip .theme{display:flex;align-items:center;gap:8px;color:var(--amber);font-family:var(--serif);font-style:italic;font-size:16px}
+  .slip .theme{display:flex;align-items:center;gap:8px;color:var(--accent-text);font-family:var(--serif);font-style:italic;font-size:16px}
   .slip .theme svg.ic{width:20px;height:20px}
   .slip .prompt{font-family:var(--serif);font-size:25px;line-height:1.33;font-weight:500;margin:12px 0 14px;text-wrap:pretty}
   .slip .meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
   .slip .when{font-size:13px;color:var(--muted)}
   .slip .q{font-family:var(--serif);font-style:italic;color:var(--soft);font-size:17px;line-height:1.45;margin:10px 0 6px}
   .slip .t{font-family:var(--serif);font-size:18px;line-height:30px;white-space:pre-wrap;color:var(--ink);
-           background:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(233,169,95,.13) 29px 30px)}
+           background:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(239,180,108,.16) 29px 30px)}
   .slip.clip .t{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
   button.paper{display:block;width:calc(100% - 4px)}
 
   /* writing on ruled lines */
   textarea{width:100%;min-height:240px;resize:none;display:block;border:0;outline:none;color:var(--ink);
     font-family:var(--serif);font-size:19px;line-height:30px;padding:0;background-color:transparent;
-    background-image:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(233,169,95,.18) 29px 30px);
+    background-image:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(239,180,108,.22) 29px 30px);
     background-attachment:local}
 
   /* the gift-tag button */
-  .tag-wrap{display:flex;justify-content:center;margin-top:30px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+  .tag-wrap{display:flex;justify-content:center;margin-top:30px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.3))}
   .tag{position:relative;display:inline-flex;align-items:center;padding:15px 30px 15px 46px;min-width:220px;justify-content:center;
-       background:var(--tag) var(--grain);color:var(--tag-ink);font-family:var(--serif);font-size:19px;font-weight:600;
+       background:var(--accent) var(--grain);color:#fff4e6;font-family:var(--serif);font-size:19px;font-weight:600;
        clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 50%);transform:rotate(-1deg)}
-  .tag::before{content:"";position:absolute;left:17px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px rgba(43,29,18,.35)}
+  .tag::before{content:"";position:absolute;left:17px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px rgba(80,30,12,.45)}
   .tag:active{transform:rotate(-1deg) translateY(1px)}
   .tag:disabled{opacity:.5}
 
@@ -99,24 +101,25 @@
 
   /* look back */
   .jar-btn{display:block;margin:0 auto;padding:6px 20px;text-align:center}
-  .jar{width:130px;height:150px;display:block;margin:0 auto 6px}
+  .jar{width:170px;height:190px;display:block;margin:0 auto 4px}
   .jar-btn .link{display:inline-block}
-  .jar-btn:disabled{opacity:.5}
+  .jar-btn:disabled{cursor:default}
+  .jar-btn:disabled .link{color:var(--muted);text-decoration:none}
   .index{list-style:none}
   .index button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;color:var(--ink)}
   .index button:disabled{color:var(--faint)}
   .index .nm{font-family:var(--serif);font-size:18px}
   .index .lead{flex:1;align-self:flex-end;margin:0 4px 7px;border-bottom:2px dotted var(--faint);min-width:20px}
   .index .ct{font-family:var(--serif);font-size:17px;color:var(--muted);min-width:14px;text-align:right}
-  .index svg.ic{color:var(--amber)}
+  .index svg.ic{color:var(--accent-text)}
   .index button:disabled svg.ic{color:var(--faint)}
 
   /* settings */
   .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(14px,4.4vw,19px);letter-spacing:.02em;white-space:nowrap;text-align:center;
-        padding:16px 8px;margin:10px 0 4px;background:var(--kraft) var(--grain);color:var(--amber);user-select:all;-webkit-user-select:all}
+        padding:16px 8px;margin:10px 0 4px;background:var(--kraft) var(--grain);color:var(--accent-text);user-select:all;-webkit-user-select:all}
   input.code-in{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.05em;text-transform:uppercase;
         padding:12px 2px;border:0;border-bottom:2px dashed var(--stitch);background:transparent;color:var(--ink);outline:none;margin-top:8px;border-radius:0}
-  input.code-in:focus{border-bottom-color:var(--amber)}
+  input.code-in:focus{border-bottom-color:var(--accent-text)}
   .status{color:var(--muted);font-size:15px;margin-top:2px}
 
   /* editing overlay */
@@ -173,13 +176,35 @@
     <div class="top"><button class="link quiet" data-go="tonight">Back to tonight</button></div>
     <h1>Look back</h1>
     <button class="jar-btn" id="btn-draw">
-      <svg class="jar" viewBox="0 0 130 150" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
-        <path d="M44 10h42v12H44z" stroke="#a8917a" stroke-width="2"/>
-        <path d="M40 30c6-2 10-4 10-8h30c0 4 4 6 10 8 10 4 18 14 18 30v62c0 10-8 18-18 18H40c-10 0-18-8-18-18V60c0-16 8-26 18-30z" stroke="#dccab3" stroke-width="2"/>
-        <path d="M34 62c0-8 3-14 8-17" stroke="#dccab3" stroke-width="2" opacity=".35"/>
-        <g stroke="#e9a95f" stroke-width="2">
-          <path d="M40 112l18-6 4 11-18 6z"/><path d="M62 118l19-2 1 12-19 2z"/><path d="M84 108l16 7-5 10-16-7z"/>
-          <path d="M48 96l17 5-3 11-17-5z"/><path d="M70 98l17-4 2 11-17 4z"/>
+      <svg class="jar" viewBox="0 0 170 190" aria-hidden="true">
+        <defs>
+          <pattern id="gingham" width="8" height="8" patternUnits="userSpaceOnUse">
+            <rect width="8" height="8" fill="#d9714a"/>
+            <rect width="4" height="8" fill="#f7ecdc" opacity=".28"/>
+            <rect width="8" height="4" fill="#f7ecdc" opacity=".28"/>
+          </pattern>
+          <clipPath id="jar-inside"><path d="M52 60C38 66 32 76 32 92v64c0 10 7 17 17 17h72c10 0 17-7 17-17V92c0-16-6-26-20-32z"/></clipPath>
+        </defs>
+        <ellipse cx="85" cy="180" rx="54" ry="5" fill="#000" opacity=".22"/>
+        <!-- glass -->
+        <path d="M52 60C38 66 32 76 32 92v64c0 10 7 17 17 17h72c10 0 17-7 17-17V92c0-16-6-26-20-32z" fill="#f7ecdc" fill-opacity=".07"/>
+        <g clip-path="url(#jar-inside)"><g transform="rotate(-14 50.0 154.5)"><rect x="38" y="148" width="24" height="13" rx="1.5" fill="#f3e2c6"/><path d="M50.0 149.5v10" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(7 74.5 157.5)"><rect x="62" y="151" width="25" height="13" rx="1.5" fill="#efb46c"/><path d="M74.5 152.5v10" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(-6 98.5 155.5)"><rect x="87" y="149" width="23" height="13" rx="1.5" fill="#d9714a"/><path d="M98.5 150.5v10" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(15 118.5 154.5)"><rect x="108" y="148" width="21" height="13" rx="1.5" fill="#d6b88c"/><path d="M118.5 149.5v10" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(10 57.5 141.0)"><rect x="46" y="135" width="23" height="12" rx="1.5" fill="#d6b88c"/><path d="M57.5 136.5v9" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(-9 81.0 142.5)"><rect x="69" y="136" width="24" height="13" rx="1.5" fill="#f3e2c6"/><path d="M81.0 137.5v10" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(5 104.5 141.0)"><rect x="93" y="135" width="23" height="12" rx="1.5" fill="#e98d63"/><path d="M104.5 136.5v9" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(-4 67.0 128.0)"><rect x="56" y="122" width="22" height="12" rx="1.5" fill="#d9714a"/><path d="M67.0 123.5v9" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(12 91.5 127.0)"><rect x="80" y="121" width="23" height="12" rx="1.5" fill="#efb46c"/><path d="M91.5 122.5v9" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g><g transform="rotate(-12 111.0 129.5)"><rect x="101" y="124" width="20" height="11" rx="1.5" fill="#f3e2c6"/><path d="M111.0 125.5v8" stroke="rgba(60,30,15,.28)" stroke-width="1"/></g></g>
+        <path d="M52 60C38 66 32 76 32 92v64c0 10 7 17 17 17h72c10 0 17-7 17-17V92c0-16-6-26-20-32z" fill="none" stroke="#e7d6c0" stroke-width="2.5" stroke-linejoin="round"/>
+        <path d="M41 96v38" stroke="#fff" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+        <path d="M41 144v6" stroke="#fff" stroke-opacity=".22" stroke-width="5" stroke-linecap="round"/>
+        <!-- rim -->
+        <rect x="48" y="50" width="74" height="12" rx="3" fill="#4a392b" stroke="#e7d6c0" stroke-width="2.5"/>
+        <!-- checked cloth cover with a pinked edge -->
+        <path d="M45 52C47 34 123 34 125 52l3 9-6-3-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-5 4-5-4-6 3z" fill="url(#gingham)" stroke="#a9542f" stroke-width="1.2" stroke-linejoin="round"/>
+        <!-- twine, bow, and a little tag -->
+        <path d="M46 53Q85 58 124 53" fill="none" stroke="#e2c79c" stroke-width="2.2" stroke-linecap="round"/>
+        <path d="M122 54c-7-8-15-4-9 1 3 2 6 1 9-1zM122 54c6-9 15-6 10 0-3 3-7 2-10 0z" fill="none" stroke="#e2c79c" stroke-width="2" stroke-linejoin="round"/>
+        <path d="M122 55c-1 6-2 10-4 14M122 55c3 6 6 11 10 15" fill="none" stroke="#e2c79c" stroke-width="1.6" stroke-linecap="round"/>
+        <g transform="rotate(14 136 82)">
+          <path d="M128 72h17v22h-17l0-16z" fill="#f3e2c6"/>
+          <path d="M128 72l8.5-6 8.5 6" fill="#f3e2c6"/>
+          <circle cx="136.5" cy="73" r="1.8" fill="#4a392b"/>
+          <path d="M132 82h9M132 86h7" stroke="#d9714a" stroke-width="1.4" stroke-linecap="round"/>
         </g>
       </svg>
       <span class="link" id="draw-label">Draw a note</span>
@@ -243,7 +268,7 @@
     learning: '<path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 7v13"/>',
     place:    '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
     free:     '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',
-    jar:      '<path d="M9 3h6M9.5 3v2.5C7 6.5 6 8 6 10v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9c0-2-1-3.5-3.5-4.5V3"/><path d="M9 15l3-1 .6 2-3 1zM12.5 17.5l3-.5.3 2-3 .5z"/>',
+    jar:      '<path d="M6.5 7C7 3.5 17 3.5 17.5 7l.5 1.5-1.5-.6-1.5.8-1.5-.8-1.5.8-1.5-.8-1.5.8-1.5-.8-1.5.8-1.5-.8-1.5.6z"/><path d="M8 9c-1.5.7-2.5 1.8-2.5 3.5V19a2 2 0 0 0 2 2h9a2 2 0 0 0 2-2v-6.5c0-1.7-1-2.8-2.5-3.5"/><path d="M8.5 17.5l2.8-1 .6 1.8-2.8 1zM13 18.2l2.9.1-.1 1.9-2.9-.1z"/>',
     gear:     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
   };
   const SVGNS = 'http://www.w3.org/2000/svg';
