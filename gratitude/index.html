@@ -7,229 +7,213 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gratitude">
-<meta name="theme-color" content="#1c1410">
+<meta name="theme-color" content="#1a130f">
 <title>Gratitude</title>
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="icon" href="icon-192.png">
 <style>
+  /* Paper goods: torn kraft slips, a gift-tag button, a book-index theme list,
+     stitched dividers. No pills, no glows, no gradients. */
   :root{
-    --bg:#1c1410; --bg2:#231913;
-    --card:#2b2019; --card2:#35281f; --line:#47362a;
-    --text:#f6eadb; --soft:#e3d2bf; --muted:#b39a82; --faint:#80695a;
-    --amber:#f2b56b; --amber2:#e39550; --rose:#e2876c; --sage:#a9ba8f;
+    --bg:#1a130f;
+    --kraft:#3a2c21;
+    --ink:#f3e6d3; --soft:#dccab3; --muted:#a8917a; --faint:#76614f;
+    --amber:#e9a95f; --rose:#e08a6d;
+    --tag:#d6b88c; --tag-ink:#2b1d12;
+    --stitch:#5a4636;
     --serif:"Iowan Old Style","Palatino Linotype",Palatino,"Book Antiqua",Georgia,"Noto Serif",serif;
     --sans:-apple-system,BlinkMacSystemFont,system-ui,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
-    --r:20px;
+    --grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.09'/%3E%3C/svg%3E");
   }
   *{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
   html{background:var(--bg)}
-  body{
-    min-height:100dvh;color:var(--text);font-family:var(--sans);-webkit-font-smoothing:antialiased;
-    background:
-      radial-gradient(120% 60% at 50% -8%, rgba(242,181,107,.20), rgba(242,181,107,0) 60%),
-      radial-gradient(90% 50% at 100% 100%, rgba(226,135,108,.08), rgba(226,135,108,0) 60%),
-      var(--bg);
-    background-attachment:fixed;
-  }
-  main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 26px) 20px calc(env(safe-area-inset-bottom) + 110px)}
-  section[hidden]{display:none}
-  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
-  button:disabled{opacity:.45;cursor:default}
+  body{min-height:100dvh;color:var(--ink);font-family:var(--sans);-webkit-font-smoothing:antialiased;background:var(--bg) var(--grain)}
+  main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 20px calc(env(safe-area-inset-bottom) + 48px)}
+  section[hidden],[hidden]{display:none!important}
+  button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:inherit}
+  svg.ic{width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
 
-  /* ---------- type ---------- */
-  .eyebrow{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-  h1.title{font-family:var(--serif);font-weight:500;font-size:30px;line-height:1.2;margin:4px 0 6px}
-  h2{font-family:var(--serif);font-weight:500;font-size:21px;margin:30px 0 12px}
-  .muted{color:var(--muted)} .small{font-size:14px}
-  p.lead{color:var(--soft);line-height:1.55}
+  h1{font-family:var(--serif);font-weight:500;font-size:31px;line-height:1.2;margin:18px 0 22px}
+  h2{font-family:var(--serif);font-weight:500;font-size:21px;margin:34px 0 6px}
+  p{line-height:1.55}
 
-  /* ---------- tonight ---------- */
-  .chip{display:inline-flex;align-items:center;gap:8px;padding:7px 13px;border-radius:999px;background:rgba(242,181,107,.12);border:1px solid rgba(242,181,107,.28);color:var(--amber);font-size:14px;margin:18px 0 14px}
-  .chip .of{color:var(--muted)}
-  .prompt{font-family:var(--serif);font-size:27px;line-height:1.32;font-weight:500;color:var(--text);margin-bottom:20px;text-wrap:pretty;transition:opacity .25s}
-  .prompt.fade{opacity:0}
-  textarea{
-    width:100%;min-height:170px;resize:none;display:block;
-    font-family:var(--serif);font-size:19px;line-height:1.6;color:var(--text);
-    background:linear-gradient(180deg,var(--card),var(--bg2));
-    border:1px solid var(--line);border-radius:var(--r);padding:18px 18px;outline:none;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.03),0 10px 30px rgba(0,0,0,.25);
-  }
-  textarea:focus{border-color:rgba(242,181,107,.55)}
-  textarea::placeholder{color:var(--faint);font-style:italic}
-  .row{display:flex;gap:10px;margin-top:12px;flex-wrap:wrap}
-  .ghost{padding:10px 14px;border-radius:999px;border:1px solid var(--line);color:var(--soft);font-size:15px;background:rgba(43,32,25,.6)}
-  .ghost.on{border-color:var(--amber);color:var(--amber);background:rgba(242,181,107,.1)}
-  .primary{
-    display:block;width:100%;margin-top:18px;padding:16px;border-radius:16px;
-    background:linear-gradient(180deg,var(--amber),var(--amber2));color:#2a1a0e;font-weight:650;font-size:17px;
-    box-shadow:0 8px 24px rgba(227,149,80,.28);
-  }
-  .primary:active{transform:translateY(1px)}
-  .danger{color:var(--rose)}
-  .done{text-align:center;padding-top:20px}
-  .done h1.title{margin-top:10px}
-  .candle{width:84px;height:120px;margin:0 auto;display:block}
+  /* links: plain words, underlined like ink */
+  .link{color:var(--amber);font-size:16px;text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:rgba(233,169,95,.45);padding:6px 0}
+  .link.quiet{color:var(--muted);text-decoration-color:rgba(168,145,122,.4)}
+  .link.danger{color:var(--rose);text-decoration-color:rgba(224,138,109,.45)}
+  .links{display:flex;gap:24px;align-items:center;flex-wrap:wrap}
+  .center{text-align:center;justify-content:center}
+
+  /* top bar */
+  .top{display:flex;align-items:center;justify-content:space-between;min-height:40px}
+  .date{font-family:var(--serif);font-style:italic;color:var(--muted);font-size:17px}
+  .top-actions{display:flex;align-items:center;gap:18px}
+  .icon-link{display:flex;align-items:center;gap:7px;color:var(--soft);font-size:16px;padding:6px 0}
+  .icon-link svg.ic{width:21px;height:21px;color:var(--amber)}
+  .gear{color:var(--muted);padding:6px}
+
+  /* the paper slip */
+  .paper{filter:drop-shadow(0 10px 14px rgba(0,0,0,.45));transform:rotate(var(--tilt,0deg));margin:18px 2px 0}
+  .slip{background:var(--kraft) var(--grain);padding:30px 22px 32px;color:var(--ink)}
+  .slip .theme{display:flex;align-items:center;gap:8px;color:var(--amber);font-family:var(--serif);font-style:italic;font-size:16px}
+  .slip .theme svg.ic{width:20px;height:20px}
+  .slip .prompt{font-family:var(--serif);font-size:25px;line-height:1.33;font-weight:500;margin:12px 0 14px;text-wrap:pretty}
+  .slip .meta{display:flex;justify-content:space-between;gap:12px;align-items:center}
+  .slip .when{font-size:13px;color:var(--muted)}
+  .slip .q{font-family:var(--serif);font-style:italic;color:var(--soft);font-size:17px;line-height:1.45;margin:10px 0 6px}
+  .slip .t{font-family:var(--serif);font-size:18px;line-height:30px;white-space:pre-wrap;color:var(--ink);
+           background:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(233,169,95,.13) 29px 30px)}
+  .slip.clip .t{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
+  button.paper{display:block;width:calc(100% - 4px)}
+
+  /* writing on ruled lines */
+  textarea{width:100%;min-height:240px;resize:none;display:block;border:0;outline:none;color:var(--ink);
+    font-family:var(--serif);font-size:19px;line-height:30px;padding:0;background-color:transparent;
+    background-image:repeating-linear-gradient(to bottom,transparent 0 29px,rgba(233,169,95,.18) 29px 30px);
+    background-attachment:local}
+
+  /* the gift-tag button */
+  .tag-wrap{display:flex;justify-content:center;margin-top:30px;filter:drop-shadow(0 6px 8px rgba(0,0,0,.4))}
+  .tag{position:relative;display:inline-flex;align-items:center;padding:15px 30px 15px 46px;min-width:220px;justify-content:center;
+       background:var(--tag) var(--grain);color:var(--tag-ink);font-family:var(--serif);font-size:19px;font-weight:600;
+       clip-path:polygon(20px 0,100% 0,100% 100%,20px 100%,0 50%);transform:rotate(-1deg)}
+  .tag::before{content:"";position:absolute;left:17px;top:50%;width:10px;height:10px;margin-top:-5px;border-radius:50%;background:var(--bg);box-shadow:inset 0 0 0 2px rgba(43,29,18,.35)}
+  .tag:active{transform:rotate(-1deg) translateY(1px)}
+  .tag:disabled{opacity:.5}
+
+  /* stitched dividers */
+  .stitch{border:0;border-top:2px dashed var(--stitch);margin:26px 0}
+  .rows button{display:block;width:100%;text-align:left;padding:15px 0;font-size:17px;border-bottom:2px dashed var(--stitch)}
+  .rows button:last-child{border-bottom:0}
+  .rows button.danger{color:var(--rose)}
+
+  /* done */
+  .done{text-align:center}
+  .done h1{margin:14px 0 6px}
+  .candle{width:84px;height:120px;margin:26px auto 0;display:block}
   .flame{transform-origin:50% 100%;animation:flicker 3.2s ease-in-out infinite}
-  .glow{animation:glow 3.2s ease-in-out infinite}
   @keyframes flicker{0%,100%{transform:scale(1,1) rotate(0)}30%{transform:scale(.96,1.04) rotate(-1.5deg)}60%{transform:scale(1.03,.97) rotate(1deg)}}
-  @keyframes glow{0%,100%{opacity:.55}50%{opacity:.8}}
-  @media (prefers-reduced-motion:reduce){.flame,.glow{animation:none}}
+  @media (prefers-reduced-motion:reduce){.flame{animation:none}}
+  .done .paper{text-align:left;margin-top:26px}
 
-  /* ---------- cards ---------- */
-  .card{background:linear-gradient(180deg,var(--card),rgba(43,32,25,.75));border:1px solid var(--line);border-radius:var(--r);padding:18px;margin-top:14px;text-align:left}
-  .entry .meta{font-size:13px;color:var(--muted);display:flex;justify-content:space-between;gap:10px}
-  .entry .q{font-family:var(--serif);font-style:italic;color:var(--amber);margin:8px 0 8px;line-height:1.4}
-  .entry .t{font-family:var(--serif);font-size:17px;line-height:1.6;white-space:pre-wrap;color:var(--soft)}
-  .entry.clip .t{display:-webkit-box;-webkit-line-clamp:5;-webkit-box-orient:vertical;overflow:hidden}
-  button.entry{width:100%;display:block}
+  /* look back */
+  .jar-btn{display:block;margin:0 auto;padding:6px 20px;text-align:center}
+  .jar{width:130px;height:150px;display:block;margin:0 auto 6px}
+  .jar-btn .link{display:inline-block}
+  .jar-btn:disabled{opacity:.5}
+  .index{list-style:none}
+  .index button{display:flex;align-items:center;gap:10px;width:100%;padding:12px 0;color:var(--ink)}
+  .index button:disabled{color:var(--faint)}
+  .index .nm{font-family:var(--serif);font-size:18px}
+  .index .lead{flex:1;align-self:flex-end;margin:0 4px 7px;border-bottom:2px dotted var(--faint);min-width:20px}
+  .index .ct{font-family:var(--serif);font-size:17px;color:var(--muted);min-width:14px;text-align:right}
+  .index svg.ic{color:var(--amber)}
+  .index button:disabled svg.ic{color:var(--faint)}
 
-  /* ---------- look back ---------- */
-  .jar-card{text-align:center;padding:24px 18px}
-  .jar{width:96px;height:112px;margin:0 auto 6px;display:block}
-  .jar-card .primary{max-width:280px;margin:16px auto 0}
-  .themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .theme-btn{display:flex;align-items:center;gap:10px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--line);text-align:left;min-height:62px}
-  .theme-btn .ic{font-size:21px}
-  .theme-btn .nm{font-size:15px;line-height:1.25;flex:1}
-  .theme-btn .ct{font-size:13px;color:var(--muted);min-width:18px;text-align:right}
-  .theme-btn:disabled{opacity:.4}
-  .back{color:var(--amber);font-size:16px;padding:4px 0;margin-bottom:6px}
+  /* settings */
+  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(14px,4.4vw,19px);letter-spacing:.02em;white-space:nowrap;text-align:center;
+        padding:16px 8px;margin:10px 0 4px;background:var(--kraft) var(--grain);color:var(--amber);user-select:all;-webkit-user-select:all}
+  input.code-in{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.05em;text-transform:uppercase;
+        padding:12px 2px;border:0;border-bottom:2px dashed var(--stitch);background:transparent;color:var(--ink);outline:none;margin-top:8px;border-radius:0}
+  input.code-in:focus{border-bottom-color:var(--amber)}
+  .status{color:var(--muted);font-size:15px;margin-top:2px}
 
-  /* ---------- settings ---------- */
-  .set-card h3{font-family:var(--serif);font-weight:500;font-size:19px;margin-bottom:6px}
-  .set-card p{color:var(--soft);font-size:15px;line-height:1.5}
-  .code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:clamp(14px,4.4vw,19px);letter-spacing:.02em;white-space:nowrap;text-align:center;padding:14px;border-radius:14px;background:var(--bg2);border:1px dashed rgba(242,181,107,.45);color:var(--amber);margin:12px 0;user-select:all;-webkit-user-select:all}
-  input.code-in{width:100%;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:18px;letter-spacing:.05em;text-transform:uppercase;padding:13px 14px;border-radius:14px;background:var(--bg2);border:1px solid var(--line);color:var(--text);outline:none;margin-top:12px}
-  input.code-in:focus{border-color:var(--amber)}
-  .status{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--muted);margin-top:4px}
-  .dot{width:9px;height:9px;border-radius:50%;background:var(--faint)}
-  .dot.ok{background:var(--sage)} .dot.busy{background:var(--amber)} .dot.err{background:var(--rose)}
-  .list-btn{display:block;width:100%;text-align:left;padding:13px 0;border-top:1px solid var(--line);font-size:16px;color:var(--text)}
-  .list-btn:first-of-type{border-top:0}
-  .list-btn small{display:block;color:var(--muted);font-size:13px;margin-top:2px}
+  /* editing overlay */
+  .overlay{position:fixed;inset:0;z-index:40;background:var(--bg) var(--grain);overflow:auto;padding:calc(env(safe-area-inset-top) + 20px) 20px calc(env(safe-area-inset-bottom) + 20px)}
+  .overlay .inner{max-width:560px;margin:0 auto}
+  .overlay .links{margin-top:22px;justify-content:space-between}
 
-  /* ---------- nav ---------- */
-  nav{position:fixed;left:0;right:0;bottom:0;z-index:20;display:flex;justify-content:center;gap:6px;
-      padding:10px 14px calc(env(safe-area-inset-bottom) + 10px);
-      background:linear-gradient(180deg,rgba(28,20,16,0),rgba(28,20,16,.92) 35%);}
-  nav .wrap{display:flex;gap:4px;background:rgba(43,32,25,.92);border:1px solid var(--line);border-radius:999px;padding:5px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(0,0,0,.35)}
-  nav button{display:flex;align-items:center;gap:6px;padding:10px 13px;border-radius:999px;color:var(--muted);font-size:15px;white-space:nowrap}
-  nav button svg{width:18px;height:18px;flex:none}
-  nav button.active{background:rgba(242,181,107,.16);color:var(--amber)}
-
-  /* ---------- sheet + toast ---------- */
-  .scrim{position:fixed;inset:0;z-index:40;background:rgba(10,6,4,.6);display:flex;align-items:flex-end;justify-content:center}
-  .scrim[hidden]{display:none}
-  .sheet{width:100%;max-width:560px;max-height:92dvh;overflow:auto;background:var(--bg2);border:1px solid var(--line);border-bottom:0;border-radius:24px 24px 0 0;padding:20px 20px calc(env(safe-area-inset-bottom) + 20px)}
-  .sheet .handle{width:40px;height:4px;border-radius:2px;background:var(--line);margin:0 auto 14px}
-  .sheet textarea{min-height:180px;margin-top:12px}
-  .sheet .row{justify-content:space-between}
-  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 92px);transform:translateX(-50%) translateY(20px);opacity:0;z-index:60;
-         background:var(--card2);border:1px solid var(--line);color:var(--text);padding:11px 16px;border-radius:999px;font-size:15px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center}
+  .toast{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 26px);transform:translateX(-50%) translateY(16px);opacity:0;z-index:60;
+         background:var(--kraft) var(--grain);color:var(--ink);padding:12px 18px;font-size:15px;transition:.25s;pointer-events:none;max-width:90vw;text-align:center;
+         box-shadow:0 8px 18px rgba(0,0,0,.45)}
   .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
-  .empty{text-align:center;color:var(--muted);padding:26px 10px;font-family:var(--serif);font-style:italic;font-size:17px}
+  .empty{text-align:center;color:var(--muted);padding:30px 10px;font-family:var(--serif);font-style:italic;font-size:17px}
 </style>
 </head>
 <body>
 <main>
   <!-- ================= TONIGHT ================= -->
   <section id="view-tonight">
-    <div id="write">
-      <p class="eyebrow" id="date"></p>
-      <div class="chip" id="chip"></div>
-      <h1 class="prompt" id="prompt"></h1>
-      <textarea id="text" placeholder="Take your time. Write as much or as little as you like…" aria-label="Your entry"></textarea>
-      <div class="row">
-        <button class="ghost" id="btn-another">↻ Another prompt</button>
-        <button class="ghost" id="btn-free" aria-pressed="false">✎ Free write</button>
-      </div>
-      <button class="primary" id="btn-save">Save tonight's entry</button>
+    <div class="top">
+      <span class="date" id="date"></span>
+      <span class="top-actions">
+        <button class="icon-link" data-go="look"><span data-icon="jar"></span>Look back</button>
+        <button class="gear" data-go="settings" aria-label="Settings"><span data-icon="gear"></span></button>
+      </span>
     </div>
+
+    <div id="write">
+      <div class="paper" style="--tilt:-.4deg">
+        <div class="slip" id="write-slip">
+          <div class="theme" id="theme"></div>
+          <p class="prompt" id="prompt"></p>
+          <textarea id="text" aria-label="Your entry"></textarea>
+        </div>
+      </div>
+      <div class="tag-wrap"><button class="tag" id="btn-save">Put it in the jar</button></div>
+      <div class="links center" style="margin-top:18px"><button class="link quiet" id="btn-free"></button></div>
+    </div>
+
     <div id="done" class="done" hidden>
       <svg class="candle" viewBox="0 0 84 120" aria-hidden="true">
-        <defs>
-          <radialGradient id="g-glow" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#f2b56b" stop-opacity=".55"/><stop offset="1" stop-color="#f2b56b" stop-opacity="0"/></radialGradient>
-          <linearGradient id="g-wax" x1="0" x2="1"><stop offset="0" stop-color="#e9d6bd"/><stop offset="1" stop-color="#cdb495"/></linearGradient>
-          <linearGradient id="g-flame" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e3703a"/><stop offset=".55" stop-color="#f2b56b"/><stop offset="1" stop-color="#ffe7b8"/></linearGradient>
-        </defs>
-        <circle class="glow" cx="42" cy="34" r="34" fill="url(#g-glow)"/>
-        <path class="flame" d="M42 8 C50 22 54 30 50 40 C48 46 44 48 42 48 C40 48 36 46 34 40 C30 30 34 22 42 8Z" fill="url(#g-flame)"/>
-        <rect x="41" y="46" width="2" height="8" rx="1" fill="#3a2a1f"/>
-        <rect x="24" y="54" width="36" height="58" rx="7" fill="url(#g-wax)"/>
-        <path d="M24 62 C30 66 34 60 40 64 C46 68 52 60 60 63 L60 61 C60 57 57 54 53 54 L31 54 C27 54 24 57 24 61Z" fill="#f6eadb" opacity=".55"/>
+        <path class="flame" d="M42 8 C50 22 54 30 50 40 C48 46 44 48 42 48 C40 48 36 46 34 40 C30 30 34 22 42 8Z" fill="#e9a95f"/>
+        <path class="flame" d="M42 22 C46 30 47 35 45 40 C44 43 43 44 42 44 C41 44 40 43 39 40 C37 35 38 30 42 22Z" fill="#fbe3b8"/>
+        <rect x="41" y="46" width="2" height="8" rx="1" fill="#2b1d12"/>
+        <rect x="24" y="54" width="36" height="58" rx="3" fill="#dccab3"/>
+        <path d="M24 62 C30 66 34 60 40 64 C46 68 52 60 60 63 L60 57 C60 55 59 54 57 54 L27 54 C25 54 24 55 24 57Z" fill="#f3e6d3"/>
       </svg>
-      <h1 class="title">Saved. Sleep well.</h1>
-      <p class="muted" id="done-sub">A new theme will be waiting next time.</p>
+      <h1>Saved. Sleep well.</h1>
       <div id="done-entry"></div>
     </div>
   </section>
 
   <!-- ================= LOOK BACK ================= -->
   <section id="view-look" hidden>
-    <div id="look-home">
-      <p class="eyebrow" id="look-count"></p>
-      <h1 class="title">Look back</h1>
-      <div class="card jar-card">
-        <svg class="jar" viewBox="0 0 96 112" aria-hidden="true">
-          <defs><linearGradient id="g-jar" x1="0" x2="1"><stop offset="0" stop-color="#f2b56b" stop-opacity=".18"/><stop offset=".5" stop-color="#f2b56b" stop-opacity=".08"/><stop offset="1" stop-color="#f2b56b" stop-opacity=".2"/></linearGradient></defs>
-          <rect x="30" y="6" width="36" height="12" rx="4" fill="#a9785a"/>
-          <path d="M28 22 h40 c0 6 14 10 14 26 v44 c0 8 -6 14 -14 14 h-40 c-8 0 -14 -6 -14 -14 v-44 c0 -16 14 -20 14 -26z" fill="url(#g-jar)" stroke="#f2b56b" stroke-opacity=".55" stroke-width="2"/>
-          <g fill="#f2b56b"><rect x="30" y="74" width="16" height="11" rx="2" transform="rotate(-12 38 79)" opacity=".85"/><rect x="48" y="78" width="16" height="11" rx="2" transform="rotate(9 56 83)" opacity=".7"/><rect x="38" y="88" width="16" height="11" rx="2" transform="rotate(4 46 93)" opacity=".9"/><rect x="24" y="90" width="14" height="10" rx="2" transform="rotate(16 31 95)" opacity=".6"/><rect x="58" y="92" width="14" height="10" rx="2" transform="rotate(-8 65 97)" opacity=".75"/></g>
-        </svg>
-        <p class="lead" id="jar-lead">Every entry is a note in the jar.</p>
-        <div id="jar-result"></div>
-        <button class="primary" id="btn-draw">Draw from the jar</button>
-      </div>
-      <h2>By theme</h2>
-      <div class="themes" id="themes"></div>
-    </div>
-    <div id="look-theme" hidden>
-      <button class="back" id="btn-back">‹ All themes</button>
-      <h1 class="title" id="theme-title"></h1>
-      <p class="muted small" id="theme-sub"></p>
-      <div id="theme-list"></div>
-    </div>
+    <div class="top"><button class="link quiet" data-go="tonight">Back to tonight</button></div>
+    <h1>Look back</h1>
+    <button class="jar-btn" id="btn-draw">
+      <svg class="jar" viewBox="0 0 130 150" aria-hidden="true" fill="none" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M44 10h42v12H44z" stroke="#a8917a" stroke-width="2"/>
+        <path d="M40 30c6-2 10-4 10-8h30c0 4 4 6 10 8 10 4 18 14 18 30v62c0 10-8 18-18 18H40c-10 0-18-8-18-18V60c0-16 8-26 18-30z" stroke="#dccab3" stroke-width="2"/>
+        <path d="M34 62c0-8 3-14 8-17" stroke="#dccab3" stroke-width="2" opacity=".35"/>
+        <g stroke="#e9a95f" stroke-width="2">
+          <path d="M40 112l18-6 4 11-18 6z"/><path d="M62 118l19-2 1 12-19 2z"/><path d="M84 108l16 7-5 10-16-7z"/>
+          <path d="M48 96l17 5-3 11-17-5z"/><path d="M70 98l17-4 2 11-17 4z"/>
+        </g>
+      </svg>
+      <span class="link" id="draw-label">Draw a note</span>
+    </button>
+    <div id="jar-result"></div>
+    <hr class="stitch">
+    <h2 style="margin-top:0">By theme</h2>
+    <ul class="index" id="themes"></ul>
+  </section>
+
+  <!-- ================= ONE THEME ================= -->
+  <section id="view-theme" hidden>
+    <div class="top"><button class="link quiet" data-go="look">Back</button></div>
+    <h1 id="theme-title"></h1>
+    <div id="theme-list"></div>
   </section>
 
   <!-- ================= SETTINGS ================= -->
   <section id="view-settings" hidden>
-    <p class="eyebrow">Settings</p>
-    <h1 class="title">Your journal</h1>
-    <div class="card set-card" id="sync-card"></div>
-    <div class="card set-card">
-      <h3>Export</h3>
-      <p>Keep a copy of everything you've written.</p>
-      <div style="margin-top:8px">
-        <button class="list-btn" id="btn-export-md">Readable text<small>A Markdown file you can read, print, or keep anywhere</small></button>
-        <button class="list-btn" id="btn-export-json">Backup file<small>JSON that can be imported back into this app</small></button>
-        <button class="list-btn" id="btn-import">Import a backup<small>Adds entries from a backup file; nothing is overwritten</small></button>
-      </div>
-      <input type="file" id="file-import" accept="application/json,.json" hidden>
+    <div class="top"><button class="link quiet" data-go="tonight">Back to tonight</button></div>
+    <h1>Settings</h1>
+    <h2>Sync</h2>
+    <div id="sync"></div>
+    <h2>Export</h2>
+    <div class="rows">
+      <button id="btn-export-md">Export as text</button>
+      <button id="btn-export-json">Export backup</button>
+      <button id="btn-import">Import backup</button>
     </div>
-    <div class="card set-card">
-      <h3>About</h3>
-      <p>One prompt a night from 15 themes, visited in a shuffled cycle. No streaks, no feed: write, then put the phone down.</p>
-      <p class="muted small" style="margin-top:8px" id="about-stats"></p>
-    </div>
+    <input type="file" id="file-import" accept="application/json,.json" hidden>
   </section>
 </main>
 
-<nav>
-  <div class="wrap">
-    <button data-view="tonight" class="active">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg>Tonight</button>
-    <button data-view="look">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3h8M9 3v3c-3 1-4 3-4 5v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-8c0-2-1-4-4-5V3"/><path d="M9 15h6"/></svg>Look back</button>
-    <button data-view="settings">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Settings</button>
-  </div>
-</nav>
-
-<div class="scrim" id="scrim" hidden>
-  <div class="sheet" role="dialog" aria-modal="true" id="sheet"></div>
-</div>
+<div class="overlay" id="overlay" hidden><div class="inner" id="overlay-inner"></div></div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script src="prompts.js"></script>
@@ -241,17 +225,61 @@
   const STATE_KEY = 'gj.state.v1', DRAFT_KEY = 'gj.draft', SYNC_KEY = 'gj.sync';
   const $ = (id) => document.getElementById(id);
 
-  // ---------- tiny DOM helper (text is always set as text, never as HTML) ----------
+  // ---------- line drawings (one consistent hand: 24px, 1.5 stroke) ----------
+  const ICONS = {
+    person:   '<circle cx="9" cy="8" r="3"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.5" cy="9" r="2.4"/><path d="M15.6 14.1c2.5-.2 4.5 1.5 4.9 4.4"/>',
+    kindness: '<path d="M12 20s-7-4.4-7-9.5A3.8 3.8 0 0 1 12 8a3.8 3.8 0 0 1 7 2.5C19 15.6 12 20 12 20z"/>',
+    small:    '<path d="M12 5V3"/><path d="M5 10c0-3 3-5 7-5s7 2 7 5z"/><path d="M6.5 10c0 5 2.5 9 5.5 10.5 3-1.5 5.5-5.5 5.5-10.5"/>',
+    senses:   '<path d="M4 10h13v3a6 6 0 0 1-6 6h-1a6 6 0 0 1-6-6z"/><path d="M17 11h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3c-1 1.2 1 2.2 0 3.6M12.5 3c-1 1.2 1 2.2 0 3.6"/>',
+    home:     '<path d="M4 11l8-6.5 8 6.5"/><path d="M6 9.5V20h12V9.5"/><path d="M10 20v-5h4v5"/>',
+    nature:   '<path d="M5 19c0-8 5-14 15-14 0 10-6 15-14 15"/><path d="M5 19c3-4 6-7 10-9"/>',
+    body:     '<path d="M3 12h4l2-4 3 8 2-4h7"/>',
+    effort:   '<path d="M12 20v-8"/><path d="M12 12c0-4-3-6-7-6 0 4 3 6 7 6z"/><path d="M12 14.5c0-3 2.5-5 6-5 0 3-2.5 5-6 5z"/>',
+    skills:   '<rect x="7" y="4" width="10" height="3" rx="1"/><rect x="7" y="17" width="10" height="3" rx="1"/><path d="M8.5 7v10M15.5 7v10M8.5 10l7 2M8.5 13l7 2"/>',
+    challenge:'<path d="M3 19l6.5-11 4 6 2.5-3.5L21 19z"/><path d="M7.6 10.6l1.9 1.2 1.6-1"/>',
+    wished:   '<path d="M15.5 3.5l1.2 2.6 2.8.3-2.1 1.9.6 2.8-2.5-1.4-2.5 1.4.6-2.8-2.1-1.9 2.8-.3z"/><path d="M4 20l7-7M4 15.5l3.5-3.5M8.5 20l3.5-3.5"/>',
+    gifts:    '<rect x="4" y="9" width="16" height="11" rx="1"/><path d="M3 9h18M12 9v11"/><path d="M12 9c-1-3-5-4-5-1.5S12 9 12 9zM12 9c1-3 5-4 5-1.5S12 9 12 9z"/>',
+    art:      '<path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/>',
+    learning: '<path d="M3 6c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 7v13"/>',
+    place:    '<path d="M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z"/><circle cx="12" cy="10" r="2"/>',
+    free:     '<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 7l3 3"/>',
+    jar:      '<path d="M9 3h6M9.5 3v2.5C7 6.5 6 8 6 10v9a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-9c0-2-1-3.5-3.5-4.5V3"/><path d="M9 15l3-1 .6 2-3 1zM12.5 17.5l3-.5.3 2-3 .5z"/>',
+    gear:     '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'
+  };
+  const SVGNS = 'http://www.w3.org/2000/svg';
+  function icon(name){
+    const s = document.createElementNS(SVGNS, 'svg');
+    s.setAttribute('viewBox','0 0 24 24'); s.setAttribute('class','ic'); s.setAttribute('aria-hidden','true');
+    s.innerHTML = ICONS[name] || ''; // fixed strings from this file, never user text
+    return s;
+  }
+  document.querySelectorAll('[data-icon]').forEach(el => el.replaceWith(icon(el.dataset.icon)));
+
+  // ---------- tiny DOM helper (user text is always set as text, never as HTML) ----------
   function h(tag, attrs, ...kids){
     const el = document.createElement(tag);
     for (const [k,v] of Object.entries(attrs||{})){
       if (k === 'class') el.className = v;
+      else if (k === 'style') el.style.cssText = v;
       else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
       else if (v !== false && v != null) el.setAttribute(k, v === true ? '' : v);
     }
     for (const kid of kids.flat()) if (kid != null && kid !== false) el.append(kid.nodeType ? kid : String(kid));
     return el;
   }
+
+  // ---------- torn paper: each slip gets its own ragged top and bottom edge ----------
+  function seedOf(str){ let x = 2166136261; for (const c of String(str)) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; }
+  function tear(el, seed){
+    let s = seed % 233280;
+    const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+    const pts = [];
+    for (let x = 0; x <= 100; x += 2.5) pts.push(`${x}% ${(r() * 5).toFixed(1)}px`);
+    for (let x = 100; x >= 0; x -= 2.5) pts.push(`${x}% calc(100% - ${(r() * 5).toFixed(1)}px)`);
+    el.style.clipPath = `polygon(${pts.join(',')})`;
+    return r;
+  }
+  tear($('write-slip'), 7);
 
   // ---------- state ----------
   function loadState(){
@@ -272,50 +300,47 @@
   }
 
   function themeName(id){ return id === GJ.FREE ? 'Free write' : (GJ.themeById(THEMES,id)||{name:id}).name; }
-  function themeIcon(id){ return id === GJ.FREE ? '✎' : (GJ.themeById(THEMES,id)||{icon:'•'}).icon; }
+  function iconFor(id){ return icon(id === GJ.FREE ? 'free' : id); }
   function shortDate(day){
     const [y,m,d] = day.split('-').map(Number);
-    return new Date(y,m-1,d).toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric', year: y !== new Date().getFullYear() ? 'numeric' : undefined});
+    return new Date(y,m-1,d).toLocaleDateString('en-US',{month:'short', day:'numeric', year: y !== new Date().getFullYear() ? 'numeric' : undefined});
   }
 
-  function entryCard(e, opts = {}){
-    const tag = opts.button ? 'button' : 'article';
-    return h(tag, {class:'card entry' + (opts.clip ? ' clip' : ''), onclick: opts.button ? () => openEntry(e.id) : null},
-      h('div',{class:'meta'}, h('span',null, themeIcon(e.themeId)+'  '+themeName(e.themeId)), h('span',null, shortDate(e.date))),
+  // A past entry as a slip of paper, tilted a touch differently each time.
+  function slip(e, opts = {}){
+    const seed = seedOf(e.id);
+    const inner = h('div',{class:'slip' + (opts.clip ? ' clip' : '')},
+      h('div',{class:'meta'}, h('span',{class:'theme'}, iconFor(e.themeId), themeName(e.themeId)), h('span',{class:'when'}, shortDate(e.date))),
       e.prompt ? h('p',{class:'q'}, e.prompt) : null,
-      h('p',{class:'t', style: e.prompt ? null : 'margin-top:8px'}, e.text)
-    );
+      h('p',{class:'t', style: e.prompt ? '' : 'margin-top:10px'}, e.text));
+    tear(inner, seed);
+    const tilt = ((seed % 9) - 4) * 0.3;
+    return h(opts.button ? 'button' : 'div', {class:'paper', style:`--tilt:${tilt}deg`, onclick: opts.button ? () => openEntry(e.id) : null}, inner);
   }
 
   // ---------- navigation ----------
-  let view = 'tonight';
+  let view = 'tonight', openTheme = null;
   function show(v){
     view = v;
-    for (const name of ['tonight','look','settings']) $('view-'+name).hidden = name !== v;
-    document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.view === v));
-    if (v === 'tonight') renderTonight();
-    if (v === 'look'){ $('look-home').hidden = false; $('look-theme').hidden = true; renderLook(); }
-    if (v === 'settings') renderSettings();
+    for (const name of ['tonight','look','theme','settings']) $('view-'+name).hidden = name !== v;
+    refresh();
     window.scrollTo(0,0);
   }
-  document.querySelectorAll('nav button').forEach(b => b.addEventListener('click', () => show(b.dataset.view)));
+  document.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => show(b.dataset.go)));
+  function refresh(){
+    if (view === 'tonight') renderTonight();
+    else if (view === 'look') renderLook();
+    else if (view === 'theme') renderTheme();
+    else renderSettings();
+  }
 
   // ---------- tonight ----------
   let freeWrite = false;
-  function loadDraft(){
-    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (d && d.day === GJ.dayKey()) return d; } catch(e){}
-    return null;
-  }
-  const draft = loadDraft();
-  if (draft){ $('text').value = draft.text || ''; freeWrite = !!draft.free; }
-
-  function saveDraft(){
-    localStorage.setItem(DRAFT_KEY, JSON.stringify({day: GJ.dayKey(), text: $('text').value, free: freeWrite}));
-  }
-
-  function autoGrow(){
-    const t = $('text'); t.style.height = 'auto'; t.style.height = Math.max(170, t.scrollHeight + 2) + 'px';
-  }
+  (function loadDraft(){
+    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (d && d.day === GJ.dayKey()){ $('text').value = d.text || ''; freeWrite = !!d.free; } } catch(e){}
+  })();
+  function saveDraft(){ localStorage.setItem(DRAFT_KEY, JSON.stringify({day: GJ.dayKey(), text: $('text').value, free: freeWrite})); }
+  function autoGrow(){ const t = $('text'); t.style.height = 'auto'; t.style.height = Math.max(240, t.scrollHeight) + 'px'; }
   $('text').addEventListener('input', () => { saveDraft(); autoGrow(); });
 
   function renderTonight(){
@@ -326,33 +351,24 @@
     const typing = $('text').value.trim().length > 0 && !$('write').hidden;
     if (existing && !typing){
       $('write').hidden = true; $('done').hidden = false;
-      $('done-sub').textContent = existing.themeId === GJ.FREE
-        ? "Tonight's theme is still waiting for you next time."
-        : 'A new theme will be waiting next time.';
-      const box = $('done-entry'); box.replaceChildren(entryCard(existing),
-        h('div',{class:'row', style:'justify-content:center'}, h('button',{class:'ghost', onclick:()=>openEntry(existing.id)}, 'Edit tonight\'s entry')));
+      $('done-entry').replaceChildren(slip(existing),
+        h('div',{class:'links center', style:'margin-top:18px'}, h('button',{class:'link quiet', onclick:()=>openEntry(existing.id)}, 'Edit')));
       return;
     }
     $('write').hidden = false; $('done').hidden = true;
     const cur = GJ.current(state, THEMES);
-    const chip = $('chip');
     if (freeWrite){
-      chip.replaceChildren('✎  Free write', h('span',{class:'of'}, ' · ' + cur.theme.name + ' waits'));
-      $('prompt').textContent = 'Write about anything you feel grateful for tonight.';
+      $('theme').replaceChildren(icon('free'), 'Free write');
+      $('prompt').textContent = 'Anything you’re grateful for tonight.';
+      $('btn-free').textContent = 'Back to tonight’s prompt';
     } else {
-      chip.replaceChildren(cur.theme.icon + '  ' + cur.theme.name, h('span',{class:'of'}, ' · ' + cur.position + ' of ' + cur.total));
+      $('theme').replaceChildren(icon(cur.theme.id), cur.theme.name);
       $('prompt').textContent = cur.prompt;
+      $('btn-free').textContent = 'Write about anything instead';
     }
-    $('btn-free').classList.toggle('on', freeWrite);
-    $('btn-free').setAttribute('aria-pressed', String(freeWrite));
-    $('btn-another').disabled = freeWrite;
     autoGrow();
   }
 
-  $('btn-another').addEventListener('click', () => {
-    const p = $('prompt'); p.classList.add('fade');
-    setTimeout(() => { GJ.anotherPrompt(state, THEMES); persist(); renderTonight(); p.classList.remove('fade'); }, 200);
-  });
   $('btn-free').addEventListener('click', () => { freeWrite = !freeWrite; saveDraft(); renderTonight(); });
   $('btn-save').addEventListener('click', () => {
     const text = $('text').value.trim();
@@ -365,76 +381,62 @@
     window.scrollTo({top:0, behavior:'smooth'});
   });
 
-  // ---------- entry sheet (view / edit / delete) ----------
+  // ---------- editing an entry (full-screen, the slip itself) ----------
   function openEntry(id){
     const e = state.entries.find(x => x.id === id && !x.deleted);
     if (!e) return;
     const ta = h('textarea',{'aria-label':'Edit entry'}); ta.value = e.text;
-    const sheet = $('sheet');
-    sheet.replaceChildren(
-      h('div',{class:'handle'}),
-      h('p',{class:'eyebrow'}, GJ.formatDate(e.date)),
-      h('div',{class:'chip', style:'margin:10px 0 4px'}, themeIcon(e.themeId)+'  '+themeName(e.themeId)),
-      e.prompt ? h('p',{class:'prompt', style:'font-size:21px;margin:8px 0 0'}, e.prompt) : null,
-      ta,
-      h('button',{class:'primary', onclick:() => {
+    const inner = h('div',{class:'slip'},
+      h('div',{class:'meta'}, h('span',{class:'theme'}, iconFor(e.themeId), themeName(e.themeId)), h('span',{class:'when'}, shortDate(e.date))),
+      e.prompt ? h('p',{class:'q'}, e.prompt) : null, ta);
+    tear(inner, seedOf(e.id));
+    let armed = false;
+    const del = h('button',{class:'link danger', onclick:() => {
+      if (!armed){ armed = true; del.textContent = 'Tap again to delete'; return; }
+      GJ.deleteEntry(state, e.id); persist(); closeOverlay(); refresh(); toast('Deleted.');
+    }}, 'Delete');
+    $('overlay-inner').replaceChildren(
+      h('div',{class:'paper'}, inner),
+      h('div',{class:'tag-wrap'}, h('button',{class:'tag', onclick:() => {
         const t = ta.value.trim();
-        if (!t){ toast('An entry can\'t be empty. Use Delete instead.'); return; }
-        GJ.updateEntry(state, e.id, t); persist(); closeSheet(); refresh(); toast('Saved.');
-      }}, 'Save changes'),
-      h('div',{class:'row'},
-        h('button',{class:'ghost', onclick: closeSheet}, 'Close'),
-        h('button',{class:'ghost danger', onclick:() => {
-          if (!confirm('Delete this entry? This also removes it from your other phone.')) return;
-          GJ.deleteEntry(state, e.id); persist(); closeSheet(); refresh(); toast('Entry deleted.');
-        }}, 'Delete'))
-    );
-    $('scrim').hidden = false;
+        if (!t){ toast('Use Delete to remove an entry.'); return; }
+        GJ.updateEntry(state, e.id, t); persist(); closeOverlay(); refresh();
+      }}, 'Save')),
+      h('div',{class:'links'}, h('button',{class:'link quiet', onclick: closeOverlay}, 'Cancel'), del));
+    $('overlay').hidden = false;
+    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(240, ta.scrollHeight) + 'px'; };
+    ta.addEventListener('input', grow); grow();
   }
-  function closeSheet(){ $('scrim').hidden = true; $('sheet').replaceChildren(); }
-  $('scrim').addEventListener('click', (ev) => { if (ev.target === $('scrim')) closeSheet(); });
+  function closeOverlay(){ $('overlay').hidden = true; $('overlay-inner').replaceChildren(); }
 
   // ---------- look back ----------
-  let lastDrawn = null, openTheme = null;
+  let lastDrawn = null;
   function renderLook(){
     const all = GJ.visibleEntries(state);
-    $('look-count').textContent = all.length === 1 ? '1 entry' : all.length + ' entries';
     $('btn-draw').disabled = all.length === 0;
-    $('jar-lead').textContent = all.length ? 'Every entry is a note in the jar.' : 'Your jar is empty for now. Each entry you write becomes a note in it.';
-    if (lastDrawn && !all.some(e => e.id === lastDrawn)){ lastDrawn = null; $('jar-result').replaceChildren(); }
-    const grid = $('themes'); grid.replaceChildren();
-    const ids = THEMES.map(t => t.id).concat(GJ.FREE);
-    for (const id of ids){
+    $('draw-label').textContent = all.length === 0 ? 'The jar is empty' : (lastDrawn ? 'Draw another' : 'Draw a note');
+    if (lastDrawn){
+      const e = all.find(x => x.id === lastDrawn);
+      $('jar-result').replaceChildren(...(e ? [slip(e,{button:true})] : []));
+      if (!e) lastDrawn = null;
+    }
+    const list = $('themes'); list.replaceChildren();
+    for (const id of THEMES.map(t => t.id).concat(GJ.FREE)){
       const n = all.filter(e => e.themeId === id).length;
       if (id === GJ.FREE && n === 0) continue;
-      grid.append(h('button',{class:'theme-btn', disabled: n === 0, onclick:() => showTheme(id)},
-        h('span',{class:'ic'}, themeIcon(id)), h('span',{class:'nm'}, themeName(id)), h('span',{class:'ct'}, n || '')));
+      list.append(h('li',null, h('button',{disabled: n === 0, onclick:() => { openTheme = id; show('theme'); }},
+        iconFor(id), h('span',{class:'nm'}, themeName(id)), h('span',{class:'lead'}), h('span',{class:'ct'}, n))));
     }
   }
   $('btn-draw').addEventListener('click', () => {
     const e = GJ.randomEntry(state, lastDrawn);
     if (!e) return;
-    lastDrawn = e.id;
-    $('jar-result').replaceChildren(entryCard(e, {button:true}));
-    $('btn-draw').textContent = 'Draw another';
+    lastDrawn = e.id; renderLook();
   });
-  function showTheme(id){
-    openTheme = id;
-    $('look-home').hidden = true; $('look-theme').hidden = false;
-    renderTheme(); window.scrollTo(0,0);
-  }
   function renderTheme(){
-    const id = openTheme, list = GJ.entriesByTheme(state, id);
-    $('theme-title').textContent = themeIcon(id) + '  ' + themeName(id);
-    $('theme-sub').textContent = list.length === 1 ? '1 entry · tap one to read or edit' : list.length + ' entries · tap one to read or edit';
-    $('theme-list').replaceChildren(...(list.length ? list.map(e => entryCard(e,{button:true, clip:true})) : [h('p',{class:'empty'}, 'Nothing here yet.')]));
-  }
-  $('btn-back').addEventListener('click', () => { $('look-home').hidden = false; $('look-theme').hidden = true; renderLook(); });
-
-  function refresh(){
-    if (view === 'tonight') renderTonight();
-    else if (view === 'look'){ if (!$('look-theme').hidden) renderTheme(); else renderLook(); }
-    else renderSettings();
+    const list = GJ.entriesByTheme(state, openTheme);
+    $('theme-title').replaceChildren(themeName(openTheme));
+    $('theme-list').replaceChildren(...(list.length ? list.map(e => slip(e,{button:true, clip:true})) : [h('p',{class:'empty'}, 'Nothing here yet.')]));
   }
 
   // ---------- export / import ----------
@@ -449,9 +451,8 @@
     const a = h('a',{href:url, download:name}); document.body.append(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
-  const stamp = () => GJ.dayKey();
-  $('btn-export-md').addEventListener('click', () => saveFile(`gratitude-journal-${stamp()}.md`, GJ.toMarkdown(state, THEMES), 'text/markdown'));
-  $('btn-export-json').addEventListener('click', () => saveFile(`gratitude-journal-backup-${stamp()}.json`, GJ.toBackup(state), 'application/json'));
+  $('btn-export-md').addEventListener('click', () => saveFile(`gratitude-journal-${GJ.dayKey()}.md`, GJ.toMarkdown(state, THEMES), 'text/markdown'));
+  $('btn-export-json').addEventListener('click', () => saveFile(`gratitude-journal-backup-${GJ.dayKey()}.json`, GJ.toBackup(state), 'application/json'));
   $('btn-import').addEventListener('click', () => $('file-import').click());
   $('file-import').addEventListener('change', async (ev) => {
     const f = ev.target.files[0]; ev.target.value = '';
@@ -482,7 +483,6 @@
     const body = await r.json();
     return { etag: body.etag, state: await GJ.decryptState(body.payload, k.key) };
   }
-
   async function pushRemote(k, s, etag){
     const headers = {'Content-Type':'application/json'};
     if (etag) headers['If-Match'] = etag;
@@ -491,14 +491,13 @@
     if (!r.ok) throw new Error('Server said ' + r.status);
     return true;
   }
-
   function setSync(status, msg){ syncStatus = status; syncMsg = msg || ''; if (view === 'settings') renderSettings(); }
 
   async function syncNow(){
     if (!syncCfg) return;
     if (syncing){ again = true; return; }
-    if (!navigator.onLine){ setSync('err', 'Offline. Will sync when you are back online.'); return; }
-    syncing = true; setSync('busy', 'Syncing…');
+    if (!navigator.onLine){ setSync('err', 'Offline. Will sync when you’re back online.'); return; }
+    syncing = true; setSync('busy');
     try {
       const k = await getKeys();
       for (let attempt = 0; attempt < 4; attempt++){
@@ -506,17 +505,17 @@
         const merged = remote ? GJ.mergeStates(state, remote.state) : GJ.normalize(state);
         GJ.ensureCycle(merged, THEMES);
         const needsPush = !remote || GJ.fingerprint(merged) !== GJ.fingerprint(remote.state);
-        if (needsPush && !(await pushRemote(k, merged, remote && remote.etag))) continue; // someone else wrote first: re-read
+        if (needsPush && !(await pushRemote(k, merged, remote && remote.etag))) continue; // the other phone wrote first: re-read
         const changedHere = GJ.fingerprint(merged) !== GJ.fingerprint(state);
         state = merged; persist(false);
-        if (changedHere && !document.querySelector('#scrim:not([hidden])')) refresh();
+        if (changedHere && $('overlay').hidden) refresh();
         syncCfg.lastSync = Date.now(); saveSyncCfg();
         setSync('ok');
         return;
       }
-      throw new Error('Kept colliding with the other phone. Try again.');
+      throw new Error('Couldn’t sync just now. Will try again.');
     } catch(e){
-      setSync('err', e instanceof TypeError ? 'Could not reach the server. Will try again later.' : (e.message || 'Sync failed.'));
+      setSync('err', e instanceof TypeError ? 'Couldn’t reach the server. Will try again.' : (e.message || 'Sync failed.'));
     } finally {
       syncing = false;
       if (again){ again = false; scheduleSync(300); }
@@ -525,7 +524,7 @@
   function scheduleSync(ms = 1200){ if (!syncCfg) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
 
   function ago(t){
-    if (!t) return 'never';
+    if (!t) return 'not yet';
     const s = Math.round((Date.now() - t)/1000);
     if (s < 60) return 'just now';
     if (s < 3600) return Math.round(s/60) + ' min ago';
@@ -533,77 +532,62 @@
     return new Date(t).toLocaleDateString();
   }
 
-  let syncUi = 'main'; // 'main' | 'join' | 'reveal'
+  let syncUi = 'main'; // 'main' | 'join' | 'code'
+  let offArmed = false;
   function renderSettings(){
-    const n = GJ.visibleEntries(state).length, c = state.cycle;
-    $('about-stats').textContent = `${n} ${n === 1 ? 'entry' : 'entries'} · round ${c.round + 1} of the theme cycle, theme ${c.index + 1} of ${c.order.length}`;
-    const card = $('sync-card');
+    const box = $('sync');
     if (!syncCfg){
       if (syncUi === 'join'){
-        const input = h('input',{class:'code-in', placeholder:'XXXX-XXXX-XXXX-XXXX-XXXX', autocomplete:'off', autocapitalize:'characters', spellcheck:'false', inputmode:'text'});
-        const go = h('button',{class:'primary'}, 'Connect');
+        const input = h('input',{class:'code-in', placeholder:'XXXX-XXXX-XXXX-XXXX-XXXX', autocomplete:'off', autocapitalize:'characters', spellcheck:'false', 'aria-label':'Sync code'});
+        const go = h('button',{class:'tag'}, 'Connect');
         go.addEventListener('click', async () => {
           const code = GJ.normalizeCode(input.value);
-          if (!code){ toast('That code should be 20 letters and numbers.'); return; }
+          if (!code){ toast('The code is 20 letters and numbers.'); return; }
           go.disabled = true; go.textContent = 'Connecting…';
           try {
             const k = await GJ.deriveKeys(code);
             const remote = await fetchRemote(k);
-            if (!remote){ toast('No journal found for that code. Check it and try again.'); go.disabled = false; go.textContent = 'Connect'; return; }
+            if (!remote){ toast('No journal found for that code.'); go.disabled = false; go.textContent = 'Connect'; return; }
             syncCfg = {code, lastSync:0}; keys = k; saveSyncCfg(); syncUi = 'main';
-            await syncNow(); toast('Connected. Your phones are in sync.');
+            await syncNow(); toast('Connected.');
           } catch(e){
-            toast(e instanceof TypeError ? 'Could not reach the server.' : (e.name === 'OperationError' ? 'That code does not match this journal.' : e.message));
+            toast(e instanceof TypeError ? 'Couldn’t reach the server.' : e.message);
             go.disabled = false; go.textContent = 'Connect';
           }
         });
-        card.replaceChildren(h('h3',null,'Enter your sync code'),
-          h('p',null,'On your other phone, open Settings and tap "Show sync code". Type it in here.'),
-          input, go, h('div',{class:'row'}, h('button',{class:'ghost', onclick:() => { syncUi='main'; renderSettings(); }}, 'Cancel')));
+        box.replaceChildren(h('p',{class:'status'}, 'Type the code shown on your other phone.'), input,
+          h('div',{class:'tag-wrap'}, go),
+          h('div',{class:'links center', style:'margin-top:14px'}, h('button',{class:'link quiet', onclick:() => { syncUi='main'; renderSettings(); }}, 'Cancel')));
         setTimeout(() => input.focus(), 50);
         return;
       }
-      card.replaceChildren(h('h3',null,'Sync between phones'),
-        h('p',null,'Keep this journal the same on your iPhone and Android. Entries are encrypted on the phone before they leave it; only someone with the sync code can read them.'),
-        h('button',{class:'primary', onclick: startSync}, 'Start sync on this phone'),
-        h('div',{class:'row'}, h('button',{class:'ghost', onclick:() => { syncUi='join'; renderSettings(); }}, 'I have a code from my other phone')));
+      box.replaceChildren(h('p',{class:'status'}, 'Keep this journal the same on two phones.'),
+        h('div',{class:'rows'},
+          h('button',{onclick: startSync}, 'Start syncing'),
+          h('button',{onclick:() => { syncUi='join'; renderSettings(); }}, 'Enter a code from your other phone')));
       return;
     }
-    const dot = h('span',{class:'dot ' + (syncStatus === 'ok' ? 'ok' : syncStatus === 'busy' ? 'busy' : syncStatus === 'err' ? 'err' : '')});
     const line = syncStatus === 'busy' ? 'Syncing…' : syncStatus === 'err' ? syncMsg : 'Synced ' + ago(syncCfg.lastSync);
-    card.replaceChildren(h('h3',null,'Sync is on'), h('div',{class:'status'}, dot, line),
-      syncUi === 'reveal'
-        ? h('div',null, h('div',{class:'code'}, syncCfg.code),
-            h('p',{class:'small'}, 'Enter this on your other phone under Settings → "I have a code". Keep it private: it is the key to your journal.'),
-            h('div',{class:'row'}, h('button',{class:'ghost', onclick: copyCode}, 'Copy code'), h('button',{class:'ghost', onclick:() => { syncUi='main'; renderSettings(); }}, 'Hide')))
-        : null,
-      h('div',{style:'margin-top:10px'},
-        h('button',{class:'list-btn', onclick: () => syncNow()}, 'Sync now'),
-        syncUi !== 'reveal' ? h('button',{class:'list-btn', onclick:() => { syncUi='reveal'; renderSettings(); }}, 'Show sync code', h('small',null,'To connect your other phone')) : null,
-        h('button',{class:'list-btn', onclick: stopSync}, 'Stop syncing on this phone', h('small',null,'Entries stay on this phone')),
-        h('button',{class:'list-btn danger', onclick: deleteCloud}, 'Delete the cloud copy', h('small',null,'Stops sync on all phones; each phone keeps its own entries'))));
+    const off = h('button',{class:'danger', onclick:() => {
+      if (!offArmed){ offArmed = true; off.textContent = 'Tap again to turn off sync'; return; }
+      offArmed = false; syncCfg = null; keys = null; saveSyncCfg(); syncUi = 'main'; setSync('idle'); renderSettings();
+    }}, 'Turn off sync');
+    offArmed = false;
+    box.replaceChildren(h('p',{class:'status'}, line),
+      syncUi === 'code' ? h('div',null, h('div',{class:'code'}, syncCfg.code), h('p',{class:'status'}, 'Enter this on your other phone. Keep it private.')) : null,
+      h('div',{class:'rows', style:'margin-top:4px'},
+        syncUi === 'code'
+          ? h('button',{onclick: copyCode}, 'Copy code')
+          : h('button',{onclick:() => { syncUi='code'; renderSettings(); }}, 'Show code'),
+        off));
   }
 
   async function startSync(){
-    const code = GJ.generateCode();
-    syncCfg = {code, lastSync:0}; keys = null; saveSyncCfg(); syncUi = 'reveal';
+    syncCfg = {code: GJ.generateCode(), lastSync:0}; keys = null; saveSyncCfg(); syncUi = 'code';
     renderSettings(); await syncNow();
   }
   async function copyCode(){
-    try { await navigator.clipboard.writeText(syncCfg.code); toast('Code copied.'); } catch(e){ toast('Select the code to copy it.'); }
-  }
-  function stopSync(){
-    if (!confirm('Stop syncing on this phone? Your entries stay here, and the other phone keeps syncing.')) return;
-    syncCfg = null; keys = null; saveSyncCfg(); syncUi = 'main'; setSync('idle'); renderSettings(); toast('Sync is off on this phone.');
-  }
-  async function deleteCloud(){
-    if (!confirm('Delete the encrypted cloud copy? Each phone keeps its own entries, but they will stop syncing.')) return;
-    try {
-      const k = await getKeys();
-      const r = await fetch(`${API}?id=${k.storageId}`, {method:'DELETE'});
-      if (!r.ok) throw new Error('Server said ' + r.status);
-      syncCfg = null; keys = null; saveSyncCfg(); syncUi = 'main'; setSync('idle'); renderSettings(); toast('Cloud copy deleted.');
-    } catch(e){ toast(e instanceof TypeError ? 'Could not reach the server.' : e.message); }
+    try { await navigator.clipboard.writeText(syncCfg.code); toast('Copied.'); } catch(e){ toast('Press and hold the code to copy it.'); }
   }
 
   // ---------- lifecycle ----------

@@ -1,8 +1,13 @@
 # Gratitude Journal
 
 A cozy, single-user PWA for a nightly gratitude entry, made for a bedside phone:
-one prompt, one longer entry, then a "Saved. Sleep well." screen. No feed, no streaks,
-no notifications. Syncs between phones (e.g. iPhone + Android) with end-to-end encryption.
+one prompt, one longer entry on a torn slip of kraft paper, then a "Saved. Sleep well." screen.
+Syncs between phones (e.g. iPhone + Android) with end-to-end encryption.
+
+Design: "paper goods". Torn-edged paper slips with ruled lines, a gift-tag save button,
+a book-index theme list with dotted leaders, stitched dashed dividers, and one set of
+line drawings for theme icons. No tab bar: Tonight is the home screen, with "Look back"
+and a gear in the corner.
 
 ## How it works
 
@@ -10,8 +15,8 @@ no notifications. Syncs between phones (e.g. iPhone + Android) with end-to-end e
   reshuffled; the theme that ended a round never opens the next one, so you never get the
   same theme two days running. The theme only moves on when you save a themed entry.
 - **Several prompts per theme** (7–8 each, in `prompts.js`), not repeated until all of a theme's
-  prompts have been used. "Another prompt" picks a different one from the same theme.
-- **Free write**: write about anything; tonight's theme waits for next time.
+  prompts have been used.
+- **Write about anything instead**: a free write; tonight's theme waits for next time.
 - **Date rule**: before 5am counts as the previous day (like the mood app).
 - **Look back**: a gratitude jar ("draw one" random past entry) and browse by theme.
   Tap any entry to read, edit or delete it.
@@ -21,8 +26,8 @@ no notifications. Syncs between phones (e.g. iPhone + Android) with end-to-end e
 
 ## Sync between phones
 
-1. Phone 1 → Settings → **Start sync on this phone** → it shows a 20-character sync code.
-2. Phone 2 → Settings → **I have a code from my other phone** → type it in.
+1. Phone 1 → gear → **Start syncing** → it shows a 20-character sync code.
+2. Phone 2 → gear → **Enter a code from your other phone** → type it in.
 
 The code never leaves the phones. From it each phone derives:
 - a storage id (SHA-256 hash), the only thing the server sees, and
@@ -35,7 +40,7 @@ conditional on the version last read (ETag), so two phones saving at once can't 
 each other: the second one re-reads, merges, and retries.
 
 Lose the code = lose access to the cloud copy (each phone still has its entries, and
-"Show sync code" in Settings shows it again on a synced phone). Keep a JSON export now and then.
+"Show code" in Settings shows it again on a synced phone). Keep a JSON export now and then.
 
 ## Deploy to Netlify
 
