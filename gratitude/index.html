@@ -369,6 +369,8 @@
   }
   let state = loadState();
   if (GJ.ensureCycle(state, THEMES)) persist(false);
+  // Ask the browser not to clear this site's storage when the phone is low on space.
+  if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
   function persist(sync = true){
     localStorage.setItem(STATE_KEY, JSON.stringify(state));
@@ -500,7 +502,7 @@
   // ---------- tonight ----------
   let freeWrite = false;
   (function loadDraft(){
-    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (d && d.day === GJ.dayKey()){ $('text').value = d.text || ''; freeWrite = !!d.free; } } catch(e){}
+    try { const d = JSON.parse(localStorage.getItem(DRAFT_KEY)); if (d && d.text){ $('text').value = d.text || ''; freeWrite = !!d.free; } } catch(e){}
   })();
   function saveDraft(){ localStorage.setItem(DRAFT_KEY, JSON.stringify({day: GJ.dayKey(), text: $('text').value, free: freeWrite})); }
   function autoGrow(){ const t = $('text'); t.style.height = 'auto'; t.style.height = Math.max(240, t.scrollHeight) + 'px'; }
